@@ -9,6 +9,9 @@ module Basic
   RELEASE_STAMP_FILE = 'release.txt'
   ## files kept when results are recomputed for a new release (summary of the user's own data)
   RELEASE_INDEPENDENT_FILES = ['dataset_sum.json']
+  ## DGRP3 full panel: fingerprint of the genotypes a user GWAS was computed on (see genotype_stamp), written to
+  ## tmp/<md5>/ by the run_gwas worker
+  GENOTYPE_STAMP_FILE = 'genotypes.txt'
 
   class << self
 
@@ -16,6 +19,9 @@ module Basic
     ## in the snps table anymore (or point to another variant). Their GWAS files are moved to tmp/<md5>/dgrp2_dm3/ and
     ## the <md5>.tmp input is touched, so that the run_gwas worker recomputes them on DGRP3 (it picks the md5s that
     ## have no gwas_output.json, oldest .tmp first). Returns true if the results were requeued.
+    ## DGRP3 full panel: the same is done for results computed on other DGRP3 genotypes than the current ones, i.e.
+    ## whose genotypes.txt differs from genotype_stamp. Results without genotypes.txt were computed on the 416-line
+    ## panel: they go to tmp/<md5>/dgrp3_416/, the others to tmp/<md5>/previous_genotypes/.
     def requeue_legacy_user_gwas(output_dir)
       output_dir = Pathname.new(output_dir)
       gwas_output_file = output_dir + 'gwas_output.json'
@@ -24,9 +30,16 @@ module Basic
       return false if !File.exist?(gwas_output_file) or !File.exist?(output_dir + 'done') or !File.exist?(tmp_file)
       content = File.read(gwas_output_file)
       ## runs that stopped before choosing a genotype file (input errors) are not genotype-dependent
-      return false if !content.include?('"genotype_file"') or content.include?('dgrp3.gwas')
+      return false if !content.include?('"genotype_file"')
 
-      archive_dir = output_dir + 'dgrp2_dm3'
+      if content.include?('dgrp3.gwas')
+        current_stamp = genotype_stamp
+        stamp_file = output_dir + GENOTYPE_STAMP_FILE
+        return false if current_stamp.nil? or (stamp_file.file? and stamp_file.read.strip == current_stamp)
+        archive_dir = output_dir + ((stamp_file.file?) ? 'previous_genotypes' : 'dgrp3_416')
+      else
+        archive_dir = output_dir + 'dgrp2_dm3'
+      end
       FileUtils.mkdir_p(archive_dir)
       files = Dir.children(output_dir).select{|f| File.file?(output_dir + f) and !f.match?(CORRELATION_FILES)}
       ## gwas_output.json and done last: the worker only requeues the md5 once gwas_output.json is gone
@@ -38,6 +51,16 @@ module Basic
       end
       FileUtils.touch(tmp_file)
       true
+    end
+
+    ## DGRP3 full panel: fingerprint of the genotypes the user GWAS reads, "dgrp3.gwas: <lines in .fam> lines, <.bed
+    ## size> bytes" (the size fixes the number of variants); nil if the files are missing
+    def genotype_stamp
+      plink_prefix = Pathname.new(APP_CONFIG[:data_dir]) + 'dgrp3.gwas'
+      bed_file = Pathname.new("#{plink_prefix}.bed")
+      fam_file = Pathname.new("#{plink_prefix}.fam")
+      return nil if !bed_file.file? or !fam_file.file?
+      "dgrp3.gwas: #{File.foreach(fam_file).count} lines, #{bed_file.size} bytes"
     end
 
     ## release whose data new results are computed with

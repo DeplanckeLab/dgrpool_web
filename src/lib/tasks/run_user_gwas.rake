@@ -31,11 +31,14 @@ task run_gwas: :environment do
       #     end
       #   end
       if File.exist? tmp_file
-        # DGRP3: DGRP2+DGRP3 call set on dm6 (416 lines), its covariates and annotation
+        # DGRP3: DGRP2+DGRP3 call set on dm6 (1,444 lines since the full-panel switch; 416 before), its covariates and annotation
         plink_file = data_dir + 'dgrp3.gwas' # DGRP3: was 'dgrp2.filtered.fastlmm'
         cov_file = data_dir + "dgrp3.cov.tsv" # DGRP3: was "dgrp.cov.tsv"
         annot_file = data_dir + "dgrp3.annot.txt.gz" # DGRP3: was "dgrp.fb557.annot.txt.gz"
         File.delete(output_dir + "done") if File.exist?(output_dir + "done")
+        # DGRP3 full panel: record which genotypes this run uses (Basic.requeue_legacy_user_gwas recomputes the results
+        # if they change)
+        File.write(output_dir + Basic::GENOTYPE_STAMP_FILE, "#{Basic.genotype_stamp}\n")
         #      1. [Required] Path to phenotype file
         #      2. [Required] Path to PLINK genotype file prefix (bed)
         #3. [Required] Path to covariate file
