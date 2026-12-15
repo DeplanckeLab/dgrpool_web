@@ -2,7 +2,12 @@ class HomeController < ApplicationController
   before_action :authorize_admin, only: %i[upd_export]
 
   def get_history
+    clean_history() ## uploads deleted by the purge (see Basic::USER_UPLOAD_RETENTION_DAYS) leave the list
     render :partial => 'get_history'
+  end
+
+  ## privacy page (what the site stores, who sees uploads, retention, analytics choice)
+  def privacy
   end
   
   def api
@@ -116,10 +121,16 @@ class HomeController < ApplicationController
       render :plain => "Invalid parameters", :status => :bad_request and return
     end
 
+    ## deleted after USER_UPLOAD_RETENTION_DAYS without access (lib/tasks/purge_user_uploads.rake)
+    if !(Pathname.new(APP_CONFIG[:data_dir]) + 'tmp' + @md5).directory?
+      render :html => results_deleted_html and return
+    end
+
     ## results of an older release are recomputed with the current one (the page then shows the queue position)
     Basic.refresh_user_results(Pathname.new(APP_CONFIG[:data_dir]) + 'tmp' + @md5)
     ## DGRP3: results computed on DGRP2/dm3 are recomputed on DGRP3 (the page then shows the queue position)
     Basic.requeue_legacy_user_gwas(Pathname.new(APP_CONFIG[:data_dir]) + 'tmp' + @md5)
+    Basic.record_user_access(Pathname.new(APP_CONFIG[:data_dir]) + 'tmp' + @md5)
     
     @h_impact = {
       'HIGH' => 'danger',
@@ -327,7 +338,7 @@ class HomeController < ApplicationController
   end
   
   def check_pheno
-
+    clean_history() ## the History count must not include uploads deleted by the purge
   end
 
   def clean_history
@@ -352,8 +363,13 @@ class HomeController < ApplicationController
     end
 
     if params[:md5]
+      ## deleted after USER_UPLOAD_RETENTION_DAYS without access (lib/tasks/purge_user_uploads.rake)
+      if !(tmp_dir + params[:md5]).directory?
+        render :html => results_deleted_html and return
+      end
       ## results of an older release are recomputed with the current one
       Basic.refresh_user_results(tmp_dir + params[:md5])
+      Basic.record_user_access(tmp_dir + params[:md5])
       h_res_file = Pathname.new(APP_CONFIG[:data_dir]) + "tmp" + params[:md5] + 'h_correlation_res.json'
       if File.exist? h_res_file
         tmp_correlation_res = Basic.safe_parse_json(File.read(h_res_file), {})
@@ -459,6 +475,7 @@ class HomeController < ApplicationController
       end
       t_header =  col_i.map{|i| @h_res[:header][i]} #.join("\t") + "\n"
       @h_correlation_res = Basic.compute_correlation(t_header, @content, tmp_dir)
+      Basic.record_user_access(@h_correlation_res[:output_dir])
       h = {:md5 => @h_correlation_res[:md5], :filename => params[:file].original_filename, :phenotype_name => params[:phenotype_name]}
       session[:history].push(h) if !session[:history].map{|e| e[:md5]}.include? h[:md5]
       # logger.debug "CMD:" + @h_correlation_res[:cmd]
@@ -796,5 +813,14 @@ class HomeController < ApplicationController
   
   def gwas_analysis
   end
-  
+
+  private
+
+  ## shown instead of the results of an upload that the purge deleted
+  def results_deleted_html
+    ("<div class='alert alert-warning mt-3'>These results are no longer available: uploads and their results are " +
+     "deleted after 6 months without access (see #{helpers.link_to('Privacy', privacy_path)}). " +
+     "Please upload your file again.</div>").html_safe
+  end
+
 end

@@ -1,0 +1,44 @@
+<% retention = Basic::USER_UPLOAD_RETENTION_DAYS %>
+<div class='row'>
+  <div class='col-lg-9'>
+    <h1>Privacy</h1>
+    <p>DGRPool is run by the Deplancke lab at EPFL. This page lists what the site stores about you, who can see it and how long it is kept.</p>
+
+    <h3 class='mt-4'>Phenotype files you upload</h3>
+    <ul>
+      <li>When you analyse a file on the <%= link_to "Check your phenotype", check_pheno_path %> page, the server keeps the values of the phenotype you compare, per-line summaries (mean, median, ...) of the phenotypes in the file, and the results computed from them (correlations with DGRPool phenotypes, GWAS). They are stored in a folder named by a SHA-256 fingerprint of the compared values, and are not added to the DGRPool database.</li>
+      <li>No page lists the uploads, and the list of your own uploads (the History button) is kept in your session. The results can be opened, and their files downloaded, by anyone who has their address, which contains the 64-character fingerprint, or who uploads exactly the same values. The DGRPool team can read them on the server.</li>
+      <li>Uploads and their results are deleted after 6 months (<%= retention %> days) without access. Viewing or downloading the results counts as an access.</li>
+    </ul>
+
+    <h3 class='mt-4'>Session cookie</h3>
+    <p>The site sets the cookie <code>_dgrpool_session</code>, which holds a random identifier and is deleted when you close your browser. The matching record on the server keeps your search and filter settings and the list of your uploads (file name, phenotype name, fingerprint).</p>
+
+    <h3 class='mt-4'>Accounts</h3>
+    <p>If you create an account, the site stores your name, e-mail address and an encrypted password. Ticking "Remember me" at login sets a login cookie. You can delete your account yourself ("Cancel my account" on your account page).</p>
+
+    <h3 class='mt-4'>Analytics</h3>
+    <p>Only if you accept it in the cookie banner, the site loads Google Analytics, which sets the cookies <code>_ga</code> and <code>_ga_L4CVEG0M4N</code> to count visits and pages viewed; Google then receives your IP address and browser details. If you decline, or make no choice, no Google script is loaded and no Google cookie is set. Your choice is kept for one year in the cookie <code>dgrpool_analytics</code>.</p>
+    <p>
+      Your current choice: <b id='analytics_choice'>no choice yet</b>.
+      <button type='button' class='btn btn-sm btn-primary ms-2' onclick='DGRPoolConsent.show()'>Change my choice</button>
+    </p>
+
+    <h3 class='mt-4'>Server logs</h3>
+    <p>Like any web server, the server records each request (IP address, page, time) in its logs.</p>
+
+    <h3 class='mt-4'>Contact</h3>
+    <p>For any question about your data: <a href="mailto:bioinfo.epfl@gmail.com?subject=DGRPool privacy">bioinfo.epfl@gmail.com</a>.</p>
+  </div>
+</div>
+
+<%= javascript_tag do %>
+document.addEventListener('DOMContentLoaded', function () {
+  var labels = {accepted: 'analytics accepted', declined: 'analytics declined'};
+  function show_choice() {
+    document.getElementById('analytics_choice').textContent = labels[DGRPoolConsent.choice()] || 'no choice yet';
+  }
+  show_choice();
+  document.addEventListener('dgrpool:consent', show_choice);
+});
+<% end %>

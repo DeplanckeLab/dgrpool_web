@@ -1,19 +1,36 @@
 module Basic
 
+  ## Privacy: a user upload (tmp/<md5>.tmp) and its results (tmp/<md5>/) are deleted after this many days without
+  ## access by lib/tasks/purge_user_uploads.rake (stated on the privacy page)
+  USER_UPLOAD_RETENTION_DAYS = 183
+  ## touched in tmp/<md5>/ whenever the results are viewed or downloaded (see record_user_access); views write no
+  ## other file, so without it the purge would only see the upload and recomputation times
+  ACCESS_STAMP_FILE = 'last_access'
+
   ## DGRP3: files of tmp/<md5>/ that belong to the correlation analysis (kept when a user GWAS is recomputed)
-  CORRELATION_FILES = /\A(output\.json|output\.err|output\..+\.tsv|dataset_sum\.json|h_correlation_res\.json|release\.txt)\z/
+  CORRELATION_FILES = /\A(output\.json|output\.err|output\..+\.tsv|dataset_sum\.json|h_correlation_res\.json|release\.txt|last_access)\z/
 
   ## phenotype mean matrix published with each release (see lib/tasks/create_export.rake)
   MEAN_DATA_FILE = 'all_phenotype_mean_data.tsv'
   ## name of the release whose data was used to compute the results of a tmp/<md5>/ or tmp/correlations/<md5>/ directory
   RELEASE_STAMP_FILE = 'release.txt'
-  ## files kept when results are recomputed for a new release (summary of the user's own data)
-  RELEASE_INDEPENDENT_FILES = ['dataset_sum.json']
+  ## files kept when results are recomputed for a new release (summary of the user's own data, access record)
+  RELEASE_INDEPENDENT_FILES = ['dataset_sum.json', ACCESS_STAMP_FILE]
   ## DGRP3 full panel: fingerprint of the genotypes a user GWAS was computed on (see genotype_stamp), written to
   ## tmp/<md5>/ by the run_gwas worker
   GENOTYPE_STAMP_FILE = 'genotypes.txt'
 
   class << self
+
+    ## Privacy: records that the results of a user upload (tmp/<md5>/) were viewed or downloaded, by touching
+    ## tmp/<md5>/last_access (the purge deletes uploads not accessed for USER_UPLOAD_RETENTION_DAYS). The <md5>.tmp
+    ## input is not touched: the run_gwas worker orders its queue by its ctime.
+    def record_user_access(output_dir)
+      output_dir = Pathname.new(output_dir)
+      FileUtils.touch(output_dir + ACCESS_STAMP_FILE) if output_dir.directory?
+    rescue SystemCallError ## e.g. removed by a concurrent purge: the page must still render
+      nil
+    end
 
     ## DGRP3: user GWAS results computed before the switch used the DGRP2 genotypes on dm3: their variant IDs are not
     ## in the snps table anymore (or point to another variant). Their GWAS files are moved to tmp/<md5>/dgrp2_dm3/ and

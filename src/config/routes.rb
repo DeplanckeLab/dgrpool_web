@@ -111,6 +111,7 @@ Rails.application.routes.draw do
   match '/compute_correlation' => 'home#compute_correlation', :via => [:post]
   match '/gwas_analysis' => 'home#gwas_analysis', :via => [:get]
   match '/variants' => 'snps#index', :via => [:get]
+  match '/privacy' => 'home#privacy', :via => [:get], :as => :privacy
   
   root "home#welcome"
 

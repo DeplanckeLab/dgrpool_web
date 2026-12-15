@@ -42,15 +42,7 @@
     </script>
 
     
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-L4CVEG0M4N"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      
-      gtag('config', 'G-L4CVEG0M4N');
-    </script>
+    <%# Google Analytics: loaded only after opt-in consent, by shared/_analytics_consent (end of body) %>
     
   </head>
   
@@ -87,6 +79,7 @@
     })
     
     <% end %>
-    
+
+    <%= render :partial => 'shared/analytics_consent' %>
   </body>
 </html>
