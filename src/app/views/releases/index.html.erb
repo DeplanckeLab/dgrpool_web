@@ -20,7 +20,7 @@
           <% end %>
         </h5>
         <% if release.description.present? %>
-          <%= simple_format(release.description) %>
+          <%= release_description(release) %>
         <% end %>
         <p><%= link_to "GitHub release", release.url, {:target => "_blank"} %></p>
         <%= render "files", :release => release %>

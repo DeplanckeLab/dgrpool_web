@@ -6,6 +6,7 @@ $lightgreen: #90EE90;
 @import 'bootstrap-icons/font/bootstrap-icons';
 @import "datatables.net-bs5/css/dataTables.bootstrap5";
 @import 'jquery-ui';
+@import 'trix/dist/trix';
 //@import 'tooltipster.bundle.min';
 
 /* Page gutters: full 150px side margins only on wide screens (unchanged desktop look);
@@ -232,3 +233,8 @@ pre {white-space:pre-wrap; word-break:break-word}
 
 /* fixed-fraction card heights only make sense when columns sit side by side */
 @include media-breakpoint-up(md) { .h-md-30 {height:30%} }
+
+/* Release descriptions (Trix editor): no attachment button, editor sized like the other fields */
+trix-toolbar .trix-button-group--file-tools {display:none}
+.release-description-editor {min-height:10em; height:auto}
+.trix-content ul, .trix-content ol {padding-left:1.5em}

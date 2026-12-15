@@ -7,7 +7,7 @@
 <% end %>
 
 <% if @release.description.present? %>
-  <%= simple_format(@release.description) %>
+  <%= release_description(@release) %>
 <% end %>
 
 <p><%= link_to @release.url, @release.url, {:target => "_blank"} %></p>

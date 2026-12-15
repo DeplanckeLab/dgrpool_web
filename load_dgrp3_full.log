@@ -15,3 +15,138 @@ RESET=1: deleting gwas_results, snp_genes and snps (kept if the load fails)...
 Done: 5976514 variants loaded
 === 2026-12-15 14:23:53 END rc=0
 === 2026-12-15 14:23:53 START dgrpool-website-1 bin/rails load_annots
+Executing...
+Load snps...
+Update annotations...
+500000 lines read, 500000 snps updated
+1000000 lines read, 1000000 snps updated
+1500000 lines read, 1500000 snps updated
+2000000 lines read, 2000000 snps updated
+2500000 lines read, 2500000 snps updated
+3000000 lines read, 3000000 snps updated
+3500000 lines read, 3500000 snps updated
+4000000 lines read, 4000000 snps updated
+4500000 lines read, 4500000 snps updated
+5000000 lines read, 5000000 snps updated
+5500000 lines read, 5500000 snps updated
+Done: 5976514 lines read, 5976514 snps updated
+=== 2026-12-15 14:33:27 END rc=0
+=== 2026-12-15 14:33:27 START dgrpool-website-1 bin/rails add_fbgn
+Executing...
+Load snps...
+Load genes
+Parse files...
+Update DB...
+=== 2026-12-15 14:37:37 END rc=0
+=== 2026-12-15 14:37:37 START dgrpool-website-1 bin/rails load_snp_genes
+Executing...
+loading existing objects...
+start parsing...
+page 9200/15140: 93987 snp_genes created
+page 9300/15140: 309955 snp_genes created
+page 9400/15140: 550627 snp_genes created
+page 9500/15140: 769977 snp_genes created
+page 9600/15140: 1024613 snp_genes created
+page 9700/15140: 1278832 snp_genes created
+page 9800/15140: 1503106 snp_genes created
+page 9900/15140: 1751281 snp_genes created
+page 10000/15140: 1962296 snp_genes created
+page 10100/15140: 2156321 snp_genes created
+page 10200/15140: 2344950 snp_genes created
+page 10300/15140: 2545871 snp_genes created
+page 10400/15140: 2753723 snp_genes created
+page 10500/15140: 2861961 snp_genes created
+page 10600/15140: 3125211 snp_genes created
+page 10700/15140: 3385351 snp_genes created
+page 10800/15140: 3632703 snp_genes created
+page 10900/15140: 3864529 snp_genes created
+page 11000/15140: 4103149 snp_genes created
+page 11100/15140: 4388164 snp_genes created
+page 11200/15140: 4645224 snp_genes created
+page 11300/15140: 4888040 snp_genes created
+page 11400/15140: 5152876 snp_genes created
+page 11500/15140: 5432817 snp_genes created
+page 11600/15140: 5668547 snp_genes created
+page 11700/15140: 5885627 snp_genes created
+page 11800/15140: 6142552 snp_genes created
+page 11900/15140: 6337376 snp_genes created
+page 12000/15140: 6538910 snp_genes created
+page 12100/15140: 6769083 snp_genes created
+page 12200/15140: 6976594 snp_genes created
+page 12300/15140: 7221194 snp_genes created
+page 12400/15140: 7411491 snp_genes created
+page 12500/15140: 7596976 snp_genes created
+page 12600/15140: 7849613 snp_genes created
+page 12700/15140: 8048069 snp_genes created
+page 12800/15140: 8253456 snp_genes created
+page 12900/15140: 8360907 snp_genes created
+page 13000/15140: 8589960 snp_genes created
+page 13100/15140: 8811924 snp_genes created
+page 13200/15140: 9031622 snp_genes created
+page 13300/15140: 9244487 snp_genes created
+page 13400/15140: 9472699 snp_genes created
+page 13500/15140: 9677698 snp_genes created
+page 13600/15140: 9905471 snp_genes created
+page 13700/15140: 10143880 snp_genes created
+page 13800/15140: 10417604 snp_genes created
+page 13900/15140: 10638625 snp_genes created
+page 14000/15140: 10809887 snp_genes created
+page 14100/15140: 11052434 snp_genes created
+page 14200/15140: 11270337 snp_genes created
+page 14300/15140: 11462340 snp_genes created
+page 14400/15140: 11662369 snp_genes created
+page 14500/15140: 11875274 snp_genes created
+page 14600/15140: 12071287 snp_genes created
+page 14700/15140: 12279163 snp_genes created
+page 14800/15140: 12475787 snp_genes created
+page 14900/15140: 12708891 snp_genes created
+page 15000/15140: 12891943 snp_genes created
+page 15100/15140: 13073933 snp_genes created
+Done: 13139911 snp_genes created, 13139911 in total
+=== 2026-12-15 14:56:02 END rc=0
+=== 2026-12-15 14:56:02 START dgrpool-website-1 bin/rails load_phewas
+Executing...
+Parse files...
+200 files: 252764 inserted, 0 updated, 0 deleted
+400 files: 547672 inserted, 0 updated, 0 deleted
+600 files: 925048 inserted, 0 updated, 0 deleted
+800 files: 1306217 inserted, 0 updated, 0 deleted
+1000 files: 1597422 inserted, 0 updated, 0 deleted
+1200 files: 1810182 inserted, 0 updated, 0 deleted
+1400 files: 2096727 inserted, 0 updated, 0 deleted
+1600 files: 2391730 inserted, 0 updated, 0 deleted
+1800 files: 2651493 inserted, 0 updated, 0 deleted
+2000 files: 2934340 inserted, 0 updated, 0 deleted
+2200 files: 3174082 inserted, 0 updated, 0 deleted
+2400 files: 3433173 inserted, 0 updated, 0 deleted
+2600 files: 3656104 inserted, 0 updated, 0 deleted
+2800 files: 3864912 inserted, 0 updated, 0 deleted
+3000 files: 4158172 inserted, 0 updated, 0 deleted
+3200 files: 4372688 inserted, 0 updated, 0 deleted
+3400 files: 4686846 inserted, 0 updated, 0 deleted
+3600 files: 4888774 inserted, 0 updated, 0 deleted
+3800 files: 5127705 inserted, 0 updated, 0 deleted
+4000 files: 5387884 inserted, 0 updated, 0 deleted
+4200 files: 5626513 inserted, 0 updated, 0 deleted
+4400 files: 5827007 inserted, 0 updated, 0 deleted
+4600 files: 6038889 inserted, 0 updated, 0 deleted
+4800 files: 6313228 inserted, 0 updated, 0 deleted
+5000 files: 6539290 inserted, 0 updated, 0 deleted
+5200 files: 6882593 inserted, 0 updated, 0 deleted
+5400 files: 7143183 inserted, 0 updated, 0 deleted
+5600 files: 7445412 inserted, 0 updated, 0 deleted
+5800 files: 7720380 inserted, 0 updated, 0 deleted
+6000 files: 8033791 inserted, 0 updated, 0 deleted
+6200 files: 8332555 inserted, 0 updated, 0 deleted
+6400 files: 8646572 inserted, 0 updated, 0 deleted
+Done: 6544 files: 8888188 inserted, 0 updated, 0 deleted; 8888188 gwas_results in total
+=== 2026-12-15 15:18:12 END rc=0
+=== 2026-12-15 15:18:12 START dgrpool-website-1 bin/rails compute_stats
+Executing...
+Get DGRP lines
+Get phenotypes_dgrp_line_studies
+Update dgrp line stats
+{"7":12,"18":51,"12":44,"21":52,"6":85,"22":8,"23":59,"2":125,"4":18,"5":45,"16":55,"15":30,"13":43,"19":48,"24":11,"8":97,"1":23,"3":57,"9":41,"10":32,"20":33,"14":3,"26":3}
+{"all":{"F":18821,"M":17958,"NA":8415},"integrated":{"F":18783,"M":17926,"NA":8357}}
+=== 2026-12-15 15:18:20 END rc=0
+ALL DONE rc=0

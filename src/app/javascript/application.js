@@ -19,6 +19,10 @@ import "bootstrap-tooltip"
 
 import './src/custom'                              
 
+// Rich-text editor for release descriptions. No file uploads: the app has no Active Storage.
+import "trix"
+document.addEventListener("trix-file-accept", (event) => event.preventDefault())
+
 
 /*import 'datatables.net'
 import './src/custom'

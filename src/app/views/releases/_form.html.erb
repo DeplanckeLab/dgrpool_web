@@ -29,7 +29,9 @@
   <div class="form-group row">
     <%= label_tag "Description", nil, {:class => 'col-sm-2 col-form-label'} %>
     <div class="col-sm-10">
-      <%= form.text_area :description, {:rows => 7, :class => 'form-control'} %>
+      <%= form.hidden_field :description, {:id => 'release_description', :value => release_description_html(release.description)} %>
+      <trix-editor input="release_description" class="trix-content form-control release-description-editor"></trix-editor>
+      <small class="text-muted">Bold, italic, links, headings and bullet or numbered lists are kept. Files cannot be attached.</small>
     </div>
   </div>
 

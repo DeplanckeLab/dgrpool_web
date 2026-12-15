@@ -15,7 +15,8 @@
     "jquery": "^3.6.1",
     "plotly.js-dist": "^2.16.4",
     "rails-datatables": "^1.0.6",
-    "sass": "^1.77.4"
+    "sass": "^1.77.4",
+    "trix": "^2.1.21"
   },
   "scripts": {
     "build": "esbuild app/javascript/*.* --bundle --outdir=app/assets/builds --watch=forever",
