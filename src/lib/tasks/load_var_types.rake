@@ -29,7 +29,7 @@ task load_var_types: :environment do
         :impact_class => h_impact[t[3].strip]
       }
 
-      var_type = VarType.where(:name => t[1]).first
+      var_type = VarType.where(:name => h[:name]).first
       if !var_type
         var_type = VarType.new(h)
         var_type.save

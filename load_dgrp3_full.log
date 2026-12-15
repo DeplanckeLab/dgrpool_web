@@ -1,0 +1,17 @@
+=== 2026-12-15 14:12:19 START --env RESET=1 dgrpool-website-1 bin/rails load_snps
+Executing...
+RESET=1: deleting gwas_results, snp_genes and snps (kept if the load fails)...
+500000 variants read
+1000000 variants read
+1500000 variants read
+2000000 variants read
+2500000 variants read
+3000000 variants read
+3500000 variants read
+4000000 variants read
+4500000 variants read
+5000000 variants read
+5500000 variants read
+Done: 5976514 variants loaded
+=== 2026-12-15 14:23:53 END rc=0
+=== 2026-12-15 14:23:53 START dgrpool-website-1 bin/rails load_annots
