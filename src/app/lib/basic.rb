@@ -6,6 +6,9 @@ module Basic
   ## touched in tmp/<md5>/ whenever the results are viewed or downloaded (see record_user_access); views write no
   ## other file, so without it the purge would only see the upload and recomputation times
   ACCESS_STAMP_FILE = 'last_access'
+  ## written in tmp/ by the first run of purge_user_uploads: uploads made before the privacy page was deployed have no
+  ## access record, so their retention counts from that date (no upload is deleted before it is 183 days old)
+  RETENTION_START_FILE = '.retention_start'
 
   ## DGRP3: files of tmp/<md5>/ that belong to the correlation analysis (kept when a user GWAS is recomputed)
   CORRELATION_FILES = /\A(output\.json|output\.err|output\..+\.tsv|dataset_sum\.json|h_correlation_res\.json|release\.txt|last_access)\z/

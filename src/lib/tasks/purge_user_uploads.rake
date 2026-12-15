@@ -5,6 +5,10 @@
 ## viewed or downloaded, and uploads and recomputations write the other files. Only names made of 64 hex digits are
 ## considered (tmp/correlations/, the cache of correlations between DGRPool phenotypes, is never touched).
 ##
+## Uploads made before this task first ran (the deployment of the privacy page) have no access record, since views
+## wrote nothing before: the 183 days count from that first run for every upload. Its date is written to
+## tmp/.retention_start (Basic::RETENTION_START_FILE) and never changed; delete that file only to restart the clock.
+##
 ## Dry run by default (one "would delete" line per upload); APPLY=1 deletes (one "deleted" line per upload).
 ## DAYS=<n> overrides the delay (for tests). Run from the app folder:
 ##   bin/rails purge_user_uploads
@@ -21,6 +25,13 @@ task purge_user_uploads: :environment do
   n_errors = 0
   freed = 0
 
+  start_file = tmp_dir + Basic::RETENTION_START_FILE
+  unless start_file.exist?
+    File.write(start_file, now.utc.iso8601 + "\n")
+    puts "#{stamp.call} first run: retention clock started; no upload is deleted before #{(now + days * 86400).strftime('%Y-%m-%d')}"
+  end
+  clock_start = Time.iso8601(File.read(start_file).strip)
+
   hashes = Dir.children(tmp_dir).map{|e| e[/\A(\h{64})(\.tmp)?\z/, 1]}.compact.uniq.sort
   hashes.each do |h|
     input = tmp_dir + "#{h}.tmp"
@@ -33,7 +44,7 @@ task purge_user_uploads: :environment do
       paths = [input, dir].select{|p| p.exist?}
       times = paths.map{|p| p.mtime}
       times += dir.children.map{|p| p.lstat.mtime} if dir.directory?
-      last_access = times.max
+      last_access = (times + [clock_start]).max
       age = ((now - last_access) / 86400).floor
       if age < days
         n_kept += 1
@@ -47,7 +58,7 @@ task purge_user_uploads: :environment do
       end
       n_deleted += 1
       freed += size
-      puts "#{stamp.call} #{apply ? 'deleted' : 'would delete'} tmp/#{h} (last access #{last_access.strftime('%Y-%m-%d')}, #{age} days ago, #{(size / 1e6).round(1)} MB)"
+      puts "#{stamp.call} #{apply ? 'deleted' : 'would delete'} tmp/#{h} (last access #{last_access.strftime('%Y-%m-%d')}#{last_access == clock_start ? ' = clock start' : ''}, #{age} days ago, #{(size / 1e6).round(1)} MB)"
     rescue SystemCallError => e
       n_errors += 1
       puts "#{stamp.call} error on tmp/#{h}: #{e.message}"
