@@ -1,12 +1,24 @@
-desc '####################### create export'
-task create_export: :environment do
+## bin/rails "create_export[1.1.0]" writes the phenotype mean matrix to <release download directory>/
+## all_phenotype_mean_data.tsv (Basic::MEAN_DATA_FILE), which makes that release the current one for the app; without a
+## release name, to <data_dir>/export_mean.tsv as before. export_mean.json and export_phenotypes.tsv stay in <data_dir>.
+desc '####################### create export [release name]'
+task :create_export, [:release] => :environment do |t, args|
   puts 'Executing...'
   
   time = Time.now
+
+  data_dir = Pathname.new(APP_CONFIG[:data_dir])
+  ## check the release before the long computation
+  mean_file = if args[:release].present?
+                Release.export_directory!(args[:release]) + Basic::MEAN_DATA_FILE
+              else
+                data_dir + 'export_mean.tsv'
+              end
+  puts "Writing the mean matrix to #{mean_file}"
   
   h_json = "{" + Study.all.map{|e| "\"#{e.id}\":#{(e.pheno_mean_json) ? e.pheno_mean_json : 'null'}"}.join(",") + "}"
 
-  File.open("/data/dgrpool/export_mean.json", "w") do |fw|
+  File.open(data_dir + "export_mean.json", "w") do |fw|
     fw.write(h_json)
   end
 
@@ -114,7 +126,7 @@ task create_export: :environment do
   puts filtered_list_phenotypes.map{|e| e.id.to_s}.join(",")
 #  puts filtered_list_phenotypes.map{|e| h_sex_by_phenotype[e.id.to_s].map{|sex| "#{e.id}_#{sex}"}}.join(",")
 
-  File.open("/data/dgrpool/export_phenotypes.tsv", "w") do |fw|
+  File.open(data_dir + "export_phenotypes.tsv", "w") do |fw|
     fw.write(["phenotype_identifier", "phenotype_id", "sex", "study_id", "phenotype_name", "phenotype_description"].join("\t") + "\n")
     filtered_list_phenotypes.each do |e|
       h_sex_by_phenotype[e.id.to_s].each do |sex|
@@ -124,7 +136,7 @@ task create_export: :environment do
   end
 
   
-  File.open("/data/dgrpool/export_mean.tsv", "w") do |fw|
+  Release.write_export_file(mean_file) do |fw|
     fw.write((["DGRP"] + filtered_list_phenotypes.map{|e| h_sex_by_phenotype[e.id.to_s].map{|sex| "#{e.id}_#{sex}"}}.flatten).join("\t") + "\n")
     list_dgrp_lines.each_index do |i|
       #      list_sex.each_index do |j|

@@ -38,6 +38,26 @@ class Release < ApplicationRecord
     end
   end
 
+  ## download directory of the release named name, for the export rake tasks (created if missing); aborts if there
+  ## is no such release
+  def self.export_directory!(name)
+    release = find_by(name: name.to_s)
+    if release.nil?
+      abort "No release named #{name.inspect} (existing: #{all.map(&:name).sort_by { |n| version_key(n) }.join(', ')})"
+    end
+    release.create_download_directory unless release.download_directory.directory?
+    release.download_directory
+  end
+
+  ## writes path through a temporary file renamed at the end, so nobody reads a partial file (the presence of
+  ## Basic::MEAN_DATA_FILE in a release directory makes that release the current one), readable by all
+  def self.write_export_file(path, &block)
+    tmp = Pathname.new("#{path}.tmp")
+    File.open(tmp, "w", &block)
+    File.chmod(0644, tmp)
+    File.rename(tmp, path)
+  end
+
   def file_path(download)
     filename = download.filename.to_s
     return nil unless filename.match?(Download::FILENAME_FORMAT)
