@@ -1,8 +1,13 @@
 <div id="<%= dom_id dgrp_line %>">
   <% dgrp_status_name = @h_dgrp_statuses[dgrp_line.dgrp_status_id]&.name %>
 
-  <%# DGRP3: availability comes from the status, genotyping from geno_index (an available line is not necessarily genotyped) %>
-  <% if dgrp_status_name == 'available' %>
+  <%# Availability comes from the Bloomington stock number, or else from the "available" status (set only for the DGRP lines
+      of available_dgrp_lines.txt, so never for DGRP3 RP_ lines); genotyping comes from geno_index %>
+  <% if dgrp_line.bloomington_id.present? %>
+  <div class='alert alert-success'>
+    This line is available in Bloomington for purchase (stock <%= link_to dgrp_line.bloomington_id, bloomington_search_url(dgrp_line), :target => '_blank' %>)
+  </div>
+  <% elsif dgrp_status_name == 'available' %>
   <div class='alert alert-success'>
     This line is available in Bloomington for purchase (follow "available" link below)
   </div>

@@ -249,14 +249,25 @@ module ApplicationHelper
     end
   end
 
+  ## Bloomington (BDSC) search term of a line: its stock number when known (as the dgrp_lines index links it), else its
+  ## BDSC name (DGRP_021 -> DGRP-21, RP_0002 -> RP-0002: DGRP3 names keep their zeros)
+  def bloomington_search_term dgrp_line
+    return dgrp_line.bloomington_id.to_s if dgrp_line.bloomington_id.present?
+    dgrp_line.name.sub(/\ADGRP_0*/, 'DGRP-').sub(/\ARP_/, 'RP-')
+  end
+
+  def bloomington_search_url dgrp_line
+    "https://bdsc.indiana.edu/Home/Search?presearch=#{ERB::Util.url_encode(bloomington_search_term(dgrp_line))}"
+  end
+
   def display_dgrp_status dgrp_line, h_dgrp_statuses
     status = h_dgrp_statuses[dgrp_line.dgrp_status_id]
     html = ""
     if status
       html =  "<div class='badge bg-#{status.css_class} #{(status.name == 'available') ? "pointer" : ""}'>"
-      
+
       if status.url_mask != ''
-        bloomington_id = dgrp_line.name.gsub(/_0*/, '-')
+        bloomington_id = ERB::Util.url_encode(bloomington_search_term(dgrp_line))
         html += "<a href='#{status.url_mask.gsub(/\{id\}/, bloomington_id)}' data-bs-toggle='tooltip' data-bs-placement='bottom' data-bs-html='true' title='#{status.description}' target='_blank' class='#{(status.name == 'available') ? "badge-link" : ""}'>#{status.label}</a>"
       else
         html += status.label
@@ -274,7 +285,7 @@ module ApplicationHelper
         html =  "<div class='badge bg-#{status.css_class} #{(status.name == 'available') ? "pointer" : ""}'>"
         
         if status.url_mask != ''
-          bloomington_id = dgrp_line.name.gsub(/_0*/, '-')
+          bloomington_id = ERB::Util.url_encode(bloomington_search_term(dgrp_line))
           html += "<a href='#{status.url_mask.gsub(/\{id\}/, bloomington_id)}' data-bs-toggle='tooltip' data-bs-placement='bottom' data-bs-html='true' title='#{status.description}' class='#{(status.name == 'available') ? "badge-link" : ""}'>#{dgrp_line.name}</a>"
         else
           html += dgrp_line.name
