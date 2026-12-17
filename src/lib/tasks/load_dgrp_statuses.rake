@@ -23,6 +23,12 @@ task load_dgrp_statuses: :environment do
   end
 
   available = File.readlines(data_dir + "available_dgrp_lines.txt").map{|l| DgrpLine.normalize_name(l) || l.strip}.reject(&:empty?)
+  # A listed line is only available while it has a Bloomington stock number: 'rake load_bloomington' (run first) clears
+  # the numbers that BDSC no longer lists, and available_dgrp_lines.txt (DGRP2 lines, from before DGRP3) is not updated.
+  with_stock = DgrpLine.where(:name => available).where.not(:bloomington_id => nil).pluck(:name)
+  no_stock = available - with_stock
+  puts "#{no_stock.size} lines of available_dgrp_lines.txt have no Bloomington stock number, not marked available: #{no_stock.sort.join(', ')}" if no_stock.size > 0
+  available = with_stock
 
   h_lines = {}
   DgrpLine.all.map{|d| h_lines[d.name] = d}
