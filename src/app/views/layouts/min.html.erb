@@ -42,7 +42,7 @@
     </script>
 
     
-    <%# Google Analytics: loaded only after opt-in consent, by shared/_analytics_consent (end of body) %>
+    <%= render :partial => 'shared/analytics' %>
     
   </head>
   
@@ -79,7 +79,6 @@
     })
     
     <% end %>
-
-    <%= render :partial => 'shared/analytics_consent' %>
+    
   </body>
 </html>

@@ -112,6 +112,7 @@ Rails.application.routes.draw do
   match '/gwas_analysis' => 'home#gwas_analysis', :via => [:get]
   match '/variants' => 'snps#index', :via => [:get]
   match '/privacy' => 'home#privacy', :via => [:get], :as => :privacy
+  match '/privacy/analytics' => 'home#set_analytics', :via => [:post], :as => :privacy_analytics
   
   root "home#welcome"
 

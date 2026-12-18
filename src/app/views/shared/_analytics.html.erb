@@ -1,0 +1,26 @@
+<%# Google Analytics, on by default. A visitor can turn it off on the privacy page (see analytics_off? in
+    ApplicationController): the Google tag is then not rendered, and the cookies it set before are deleted. %>
+<% if analytics_off? %>
+    <script>
+      /* _ga and _ga_L4CVEG0M4N may sit on a parent domain (e.g. .epfl.ch): delete them there too */
+      (function () {
+        var parts = location.hostname.split('.');
+        ['_ga', '_ga_L4CVEG0M4N'].forEach(function (name) {
+          document.cookie = name + '=; Max-Age=0; path=/';
+          for (var i = 0; i < parts.length - 1; i++) {
+            document.cookie = name + '=; Max-Age=0; path=/; domain=.' + parts.slice(i).join('.');
+          }
+        });
+      })();
+    </script>
+<% else %>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-L4CVEG0M4N"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-L4CVEG0M4N');
+    </script>
+<% end %>

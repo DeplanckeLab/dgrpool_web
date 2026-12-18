@@ -8,6 +8,21 @@ class HomeController < ApplicationController
 
   ## privacy page (what the site stores, who sees uploads, retention, analytics choice)
   def privacy
+    @analytics_off_in_browser = analytics_off_in_browser?
+    @analytics_off_in_account = (current_user and current_user.analytics_opt_out)
+  end
+
+  ## privacy page buttons: Google Analytics off (analytics=off) or back on, for this browser and, when logged in, for
+  ## the account (see analytics_off? in ApplicationController)
+  def set_analytics
+    off = (params[:analytics] == 'off')
+    if off
+      cookies.permanent[ANALYTICS_COOKIE] = {:value => 'off', :same_site => :lax, :secure => request.ssl?}
+    else
+      cookies.delete(ANALYTICS_COOKIE)
+    end
+    current_user.update_column(:analytics_opt_out, off) if current_user
+    redirect_to privacy_path(:anchor => 'analytics')
   end
   
   def api

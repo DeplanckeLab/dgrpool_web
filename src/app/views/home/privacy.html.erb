@@ -17,12 +17,20 @@
     <h3 class='mt-4'>Accounts</h3>
     <p>If you create an account, the site stores your name, e-mail address and an encrypted password. Ticking "Remember me" at login sets a login cookie. You can delete your account yourself ("Cancel my account" on your account page).</p>
 
-    <h3 class='mt-4'>Analytics</h3>
-    <p>Only if you accept it in the cookie banner, the site loads Google Analytics, which sets the cookies <code>_ga</code> and <code>_ga_L4CVEG0M4N</code> to count visits and pages viewed; Google then receives your IP address and browser details. If you decline, or make no choice, no Google script is loaded and no Google cookie is set. Your choice is kept for one year in the cookie <code>dgrpool_analytics</code>.</p>
+    <h3 class='mt-4' id='analytics'>Analytics</h3>
+    <p>The site uses Google Analytics to count visits and pages viewed. It sets the cookies <code>_ga</code> and <code>_ga_L4CVEG0M4N</code>, and Google receives your IP address and browser details.</p>
+    <p>You can turn Google Analytics off below: the site then no longer loads it and deletes these cookies. Your choice is kept in the cookie <code>dgrpool_analytics</code> of this browser and, if you are logged in, with your account, so that it applies wherever you log in.</p>
+    <% if @analytics_off_in_browser or @analytics_off_in_account %>
     <p>
-      Your current choice: <b id='analytics_choice'>no choice yet</b>.
-      <button type='button' class='btn btn-sm btn-primary ms-2' onclick='DGRPoolConsent.show()'>Change my choice</button>
+      Google Analytics is <b id='analytics_state'>off</b> for <%= [(@analytics_off_in_browser ? 'this browser' : nil), (@analytics_off_in_account ? 'your account' : nil)].compact.join(' and ') %>.
+      <%= button_to "Turn Google Analytics back on", privacy_analytics_path, :params => {:analytics => 'on'}, :class => 'btn btn-sm btn-secondary ms-2', :form_class => 'd-inline', :data => {:turbo => 'false'} %>
     </p>
+    <% else %>
+    <p>
+      Google Analytics is <b id='analytics_state'>on</b>.
+      <%= button_to "Turn off Google Analytics", privacy_analytics_path, :params => {:analytics => 'off'}, :class => 'btn btn-sm btn-primary ms-2', :form_class => 'd-inline', :data => {:turbo => 'false'} %>
+    </p>
+    <% end %>
 
     <h3 class='mt-4'>Server logs</h3>
     <p>Like any web server, the server records each request (IP address, page, time) in its logs.</p>
@@ -31,14 +39,3 @@
     <p>For any question about your data: <a href="mailto:bioinfo.epfl@gmail.com?subject=DGRPool privacy">bioinfo.epfl@gmail.com</a>.</p>
   </div>
 </div>
-
-<%= javascript_tag do %>
-document.addEventListener('DOMContentLoaded', function () {
-  var labels = {accepted: 'analytics accepted', declined: 'analytics declined'};
-  function show_choice() {
-    document.getElementById('analytics_choice').textContent = labels[DGRPoolConsent.choice()] || 'no choice yet';
-  }
-  show_choice();
-  document.addEventListener('dgrpool:consent', show_choice);
-});
-<% end %>
