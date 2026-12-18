@@ -4,6 +4,9 @@
 ## Version: 1.0.0
 ## Date Created: 2023 Mar 29
 ## Date Modified: 2024 Aug 06
+## 2026-12-18 (Vincent): phenotypes coded exactly 0/1/2 run as quantitative traits (plink2 read them as case/control and
+## dropped the 0s); a covariate that is the phenotype itself is left out. Same change as the precomputed GWAS
+## (DGRP3/dgrp3_full/gwas_inputs/running_GWAS_dgrp3.R), which this script must match.
 ## Author: Vincent Gardeux (vincent.gardeux@epfl.ch)
 ##################################################
 
@@ -194,21 +197,31 @@ for(s in results$which_sex) {
 		results$results[[s]][["error_message"]] <- paste0("ERROR in processing phenotype ", phenotype_name, " : Values are only in [0, 1]. This is a specific Case/Control coding for PLINK2, can you change these values?")
 		message(results$results[[s]][["error_message"]])
 	} else{
+		## 2026-12-18 (Vincent): a phenotype coded exactly 0/1/2 (e.g. inversion karyotypes: 0 = ST/ST, 1 = INV/ST, 2 =
+		## INV/INV) is a quantitative score. plink2 reads 0/1/2 as case/control (1 = control, 2 = case, 0 = missing), so it
+		## gets the values + 1 (1/2/3); --quantile-normalize makes the result independent of the shift. The phenotype
+		## file offered for download keeps the values as they are.
+		is_score012 <- length(list_values) == 3 && all(sort(list_values) == c(0, 1, 2))
 	  
 		## Covariate analysis (Anova)
 		results$results[[s]][["covariate_anova_file"]] <- paste0(results$output_folder, phenotype_name, ".cov.anova.txt")
 		sink(results$results[[s]][["covariate_anova_file"]])
 		data.cov <- merge(plink.file_content, dgrp.cov, id = "family")
+
+		## 2026-12-18 (Vincent): for a phenotype coded within 0/1/2, a covariate that is the phenotype itself (the same
+		## grouping of these lines, whatever the codes, e.g. an inversion karyotype or the Wolbachia status) is left out:
+		## a trait cannot be adjusted for itself.
+		cov_self <- c()
+		if(all(list_values %in% c(0, 1, 2))) for(cn in colnames(dgrp.cov)[3:ncol(dgrp.cov)]){
+			tab <- table(data.cov[[3]], data.cov[[cn]])
+			if(nrow(tab) %in% 2:3 && ncol(tab) %in% 2:3 && all(rowSums(tab > 0) == 1) && all(colSums(tab > 0) == 1)) cov_self <- c(cov_self, cn)
+		}
 		
 		## Testing variance of covariates
 		# Generate formula
 		covars <- c()
-		if(length(unique(data.cov[,4])) > 1) covars <- c(covars, "factor(wolba)")
-		if(length(unique(data.cov[,5])) > 1) covars <- c(covars, "factor(In_2L_t)")
-		if(length(unique(data.cov[,6])) > 1) covars <- c(covars, "factor(In_2R_NS)")
-		if(length(unique(data.cov[,7])) > 1) covars <- c(covars, "factor(In_3R_P)")
-		if(length(unique(data.cov[,8])) > 1) covars <- c(covars, "factor(In_3R_K)")
-		if(length(unique(data.cov[,9])) > 1) covars <- c(covars, "factor(In_3R_Mo)")
+		for(cn in c("wolba", "In_2L_t", "In_2R_NS", "In_3R_P", "In_3R_K", "In_3R_Mo")) if(length(unique(data.cov[[cn]])) > 1 && !cn %in% cov_self) covars <- c(covars, paste0("factor(", cn, ")"))
+		if(length(cov_self) > 0) cat("Covariates left out (the phenotype itself): ", paste(cov_self, collapse = ", "), "\n\n", sep = "")
 		if(length(covars) > 0){
 			fit <- lm(data = data.cov, formula = as.formula(paste0(phenotype_name, " ~ ", paste0(covars, collapse = " + "))))
 			if(deviance(fit) >= sqrt(.Machine$double.eps)){
@@ -255,7 +268,14 @@ for(s in results$which_sex) {
 		} else {
 			# Run PLINK 2.x 
 			std.out <- NULL
-			results$command_line_gwas <- paste0("plink2 --threads ", results$nb_threads, " ", results$gwas_options, " --covar ", results$covariate_file, " --bfile ", results$genotype_file, " --pheno \"", results$results[[s]]$plink_phenotype_file, "\" --out \"", results$output_folder, "PLINK2\"")
+			plink_pheno_file <- results$results[[s]]$plink_phenotype_file
+			if(is_score012){ ## 0/1/2 score: values + 1 for plink2 (see above)
+				plink_pheno_file <- tempfile(fileext = ".tsv")
+				tmp.qt <- plink.file_content; tmp.qt[[3]] <- tmp.qt[[3]] + 1
+				fwrite(x = format(tmp.qt, nsmall = 1), file = plink_pheno_file, sep = "\t", quote = F, row.names = F, col.names = T, scipen = 50)
+			}
+			covar_name <- if(length(cov_self) > 0) paste0(" --covar-name ", paste(setdiff(colnames(dgrp.cov)[3:ncol(dgrp.cov)], cov_self), collapse = ",")) else ""
+			results$command_line_gwas <- paste0("plink2 --threads ", results$nb_threads, " ", results$gwas_options, " --covar ", results$covariate_file, covar_name, " --bfile ", results$genotype_file, " --pheno \"", plink_pheno_file, "\" --out \"", results$output_folder, "PLINK2\"")
 			tryCatch(
 			{
 			  std.out <<- system(results$command_line_gwas, intern = T, ignore.stderr = T, ignore.stdout = F)
