@@ -231,9 +231,6 @@ pre {white-space:pre-wrap; word-break:break-word}
   .float-end {max-width:100%}
 }
 
-/* fixed-fraction card heights only make sense when columns sit side by side */
-@include media-breakpoint-up(md) { .h-md-30 {height:30%} }
-
 /* Release descriptions (Trix editor): no attachment button, editor sized like the other fields */
 trix-toolbar .trix-button-group--file-tools {display:none}
 .release-description-editor {min-height:10em; height:auto}
