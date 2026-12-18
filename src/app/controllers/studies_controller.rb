@@ -298,26 +298,21 @@ class StudiesController < ApplicationController
         end
         
         ## add new dgrp_lines
-
-        h_phenotypes={}
-        Phenotype.where(:name => h_pheno.keys, :study_id => @study.id, :dataset_id => @raw_id).all.map{|e| h_phenotypes[e.name] = e}
-        
+        t_links = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         new_dgrp_lines.each do |dgrp_line_name|
           dgrp_line = DgrpLine.where(:name => dgrp_line_name).first
-          if dgrp_line
-            dgrp_line_study = DgrpLineStudy.where(:dgrp_line_id => dgrp_line.id, :study_id => @study.id).first
-            if !dgrp_line_study
-              dgrp_line_study = DgrpLineStudy.new(:dgrp_line_id => dgrp_line.id, :study_id => @study.id)
-              dgrp_line_study.save
-            end
-            @h_data[dgrp_line_name].each_key do |phenotype_name|
-              if @h_data[dgrp_line_name][phenotype_name] and @h_data[dgrp_line_name][phenotype_name].compact.size > 0
-                dgrp_line_study.phenotypes << h_phenotypes[phenotype_name] if h_phenotypes[phenotype_name] and !dgrp_line_study.phenotypes.include? h_phenotypes[phenotype_name]
-              end
-            end
+          if dgrp_line and !DgrpLineStudy.where(:dgrp_line_id => dgrp_line.id, :study_id => @study.id).exists?
+            DgrpLineStudy.new(:dgrp_line_id => dgrp_line.id, :study_id => @study.id).save
           end
         end
-        
+
+        ## link this dataset's phenotypes to the lines with a value for them, for every line of the dataset: a
+        ## re-upload can add columns, or empty a column for some lines (before, only the new lines were linked)
+        h_phenotypes = PhenotypeLinks.dataset_phenotypes(@study.id, (params[:dataset] == 'summary'), @raw_id, h_pheno.keys)
+        h_links = PhenotypeLinks.sync_dataset(@study.id, h_phenotypes, @h_data)
+        logger.info("parse_dataset: study #{@study.id}, dataset #{params[:dataset]}: new lines and phenotype-line links +#{h_links[:added]} " \
+                    "-#{h_links[:removed]} (#{((Process.clock_gettime(Process::CLOCK_MONOTONIC) - t_links) * 1000).round} ms)")
+
         ## integrate in JSON
         filename = ''
         if params[:dataset] == 'summary'
