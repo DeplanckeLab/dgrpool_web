@@ -87,14 +87,14 @@
       <h3><%= dgrp_lines.size if dgrp_lines.size > 0 %> <%= (dgrp_lines.size != 1) ? "DGRP lines" : "DGRP line" %>
 	<small>
 	  <% h_dgrp_line_counts = {} %>
-	  <% dgrp_lines.map{|e| h_dgrp_line_counts[e.dgrp_status_id]||=0; h_dgrp_line_counts[e.dgrp_status_id]+=1} %>
+	  <% dgrp_lines.map{|e| k = shown_dgrp_status(e, @h_dgrp_statuses)&.id; h_dgrp_line_counts[k]||=0; h_dgrp_line_counts[k]+=1} %>
 	  <% h_dgrp_line_counts.each_key do |k| %>
 	  <span class='badge bg-<%= @h_dgrp_statuses[k].css_class %>'><%= h_dgrp_line_counts[k] %> <%= @h_dgrp_statuses[k].name %></span>
 	  <% end %> 
 	</small>
       </h3>
       <% if dgrp_line_studies and dgrp_line_studies.size > 0 %>
-        <%= raw dgrp_lines.sort{|a, b| a.name <=> b.name}.map{|dgrp_line| link_to(dgrp_line.name, dgrp_line_path(dgrp_line), {"data-bs-toggle" => 'tooltip', "data-bs-placement" => 'bottom',  "data-bs-html" => 'true',  "title" => @h_dgrp_statuses[dgrp_line.dgrp_status_id].description, :target => '_blank', :class => 'badge bg-' + @h_dgrp_statuses[dgrp_line.dgrp_status_id].css_class + ' nodec'})}.join(" ") %>
+        <%= raw dgrp_lines.sort{|a, b| a.name <=> b.name}.map{|dgrp_line| link_to(dgrp_line.name, dgrp_line_path(dgrp_line), {"data-bs-toggle" => 'tooltip', "data-bs-placement" => 'bottom',  "data-bs-html" => 'true',  "title" => shown_dgrp_status(dgrp_line, @h_dgrp_statuses).description, :target => '_blank', :class => 'badge bg-' + shown_dgrp_status(dgrp_line, @h_dgrp_statuses).css_class + ' nodec'})}.join(" ") %>
       <% else %>
       <i>None</i>
       <% end %>
@@ -122,7 +122,7 @@
             <td><%= phenotypes.size %> phenotypes<br/>
               <%= raw phenotypes.select{|e| @h_phenotypes[[nil, e]]}.map{|e| display_phenotype(@h_phenotypes[[nil, e]])}.join(" ") %></td>
             <td><%= dgrp_lines.size %> DGRP lines<br/>
-              <%= raw dgrp_lines.sort.map{|e| display_dgrp_line(@h_dgrp_lines[e], @h_dgrp_statuses)}.join(" ") if @h_dgrp_lines %></td>
+              <%= render :partial => 'studies/dataset_dgrp_lines', :locals => {:dgrp_lines => dgrp_lines, :fold_id => 'dataset_lines_summary'} %></td>
             <td>
               <%= link_to "Download", get_file_study_path(study, :name => 'summary.tsv'), {:class => 'btn btn-secondary btn-sm mb-2'} %>
             </td>
@@ -147,7 +147,7 @@
             <td>
               <%= dgrp_lines.size %> DGRP lines<br/>
 	      <%# "UNKNOWN:" + raw(dgrp_lines.sort.select{|e| !@h_dgrp_lines[e]}.join(", ")) %> 
-              <%= raw dgrp_lines.sort.select{|e| @h_dgrp_lines[e]}.map{|e| display_dgrp_line @h_dgrp_lines[e], @h_dgrp_statuses}.join(" ") if @h_dgrp_lines %>
+              <%= render :partial => 'studies/dataset_dgrp_lines', :locals => {:dgrp_lines => dgrp_lines, :fold_id => "dataset_lines_raw_#{dataset_id}"} %>
 	    </td>
             <td>
               <%= link_to "Download", get_file_study_path(study, :name => "raw_#{dataset_id}.tsv"), {:class => 'btn btn-secondary btn-sm mb-2'} %>

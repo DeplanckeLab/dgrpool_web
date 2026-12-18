@@ -263,8 +263,20 @@ module ApplicationHelper
     "https://bdsc.indiana.edu/Home/Search?presearch=#{ERB::Util.url_encode(bloomington_search_term(dgrp_line))}"
   end
 
+  ## Status shown for a line (badges of the study, line and lines pages): "available" when the line has a Bloomington stock
+  ## number, as its own page says (dgrp_lines/_dgrp_line.html.erb), else its stored status. 'rake load_dgrp_statuses' marks
+  ## available only the lines of available_dgrp_lines.txt (DGRP2), never the DGRP3 RP_ lines with a stock number.
+  ## /dgrp_lines.json and the exports keep the stored status.
+  def shown_dgrp_status dgrp_line, h_dgrp_statuses
+    if dgrp_line.bloomington_id.present?
+      available = h_dgrp_statuses.each_value.find{|s| s.name == 'available'}
+      return available if available
+    end
+    h_dgrp_statuses[dgrp_line.dgrp_status_id]
+  end
+
   def display_dgrp_status dgrp_line, h_dgrp_statuses
-    status = h_dgrp_statuses[dgrp_line.dgrp_status_id]
+    status = shown_dgrp_status(dgrp_line, h_dgrp_statuses)
     html = ""
     if status
       html =  "<div class='badge bg-#{status.css_class} #{(status.name == 'available') ? "pointer" : ""}'>"
@@ -280,20 +292,14 @@ module ApplicationHelper
     return html
   end
 
+  # Badge of a line in the Datasets tables (study page, edit form): status colour, linked to the line page like the
+  # badges of the study's "DGRP lines" card. The line page has the Bloomington stock link.
   def display_dgrp_line dgrp_line, h_dgrp_statuses
     html = ""
     if dgrp_line
-      status = h_dgrp_statuses[dgrp_line.dgrp_status_id]
+      status = shown_dgrp_status(dgrp_line, h_dgrp_statuses)
       if status
-        html =  "<div class='badge bg-#{status.css_class} #{(status.name == 'available') ? "pointer" : ""}'>"
-        
-        if status.url_mask != ''
-          bloomington_id = ERB::Util.url_encode(bloomington_search_term(dgrp_line))
-          html += "<a href='#{status.url_mask.gsub(/\{id\}/, bloomington_id)}' data-bs-toggle='tooltip' data-bs-placement='bottom' data-bs-html='true' title='#{status.description}' class='#{(status.name == 'available') ? "badge-link" : ""}'>#{dgrp_line.name}</a>"
-        else
-          html += dgrp_line.name
-        end
-        html += "</div>"
+        html = "<a href='#{dgrp_line_path(dgrp_line)}' target='_blank' class='badge bg-#{status.css_class} nodec'>#{ERB::Util.html_escape(dgrp_line.name)}</a>"
       end
     else
 #      html = 'UNKNOWN DGRP_LINE'

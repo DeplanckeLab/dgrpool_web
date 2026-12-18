@@ -1,0 +1,10 @@
+<%# Line badges of one dataset (Datasets table of the study page and of the edit form), each linked to its line page.
+    Past the first `shown` lines the rest is folded; one button unfolds it and folds it back. All badges are in the
+    page (hidden ones too), as before. Locals: dgrp_lines (line names), fold_id (unique in the page). %>
+<% shown = 50 %>
+<% badges = (@h_dgrp_lines) ? dgrp_lines.sort.select{|e| @h_dgrp_lines[e]}.map{|e| display_dgrp_line(@h_dgrp_lines[e], @h_dgrp_statuses)}.reject(&:empty?) : [] %>
+<%= raw badges.first(shown).join(" ") %>
+<% if badges.size > shown %>
+<span id='<%= fold_id %>' class='d-none'><%= raw " " + badges.drop(shown).join(" ") %></span>
+<button type='button' class='btn btn-outline-secondary btn-sm py-0 ms-1' aria-controls='<%= fold_id %>' aria-expanded='false' data-show='Show all <%= badges.size %> lines' data-hide='Show the first <%= shown %> lines only' onclick="var e = document.getElementById(this.getAttribute('aria-controls')), folded = e.classList.toggle('d-none'); this.setAttribute('aria-expanded', !folded); this.textContent = folded ? this.dataset.show : this.dataset.hide;">Show all <%= badges.size %> lines</button>
+<% end %>
