@@ -123,7 +123,7 @@
 	    <td><%= phenotypes.size %> phenotypes<br/>
 	      <%= raw phenotypes.select{|e| @h_phenotypes[[nil, e]]}.map{|e| display_phenotype(@h_phenotypes[[nil, e]])}.join(" ") %></td>
 	    <td><%= dgrp_lines.size %> DGRP lines<br/>
-	      <%= raw dgrp_lines.sort.map{|e| display_dgrp_line @h_dgrp_lines[e], @h_dgrp_statuses}.join(" ") %></td>
+	      <%= render :partial => 'studies/dataset_dgrp_lines', :locals => {:dgrp_lines => dgrp_lines, :fold_id => 'dataset_lines_summary'} %></td>
 	    <td>
 	      <%= link_to "Download", get_file_study_path(study, :name => 'summary.tsv'), {:class => 'btn btn-secondary btn-sm mb-2'} %>
 	       <button id='upd_dataset_btn-summary' type='button' class='btn btn-success btn-sm upd_dataset_btn mb-2'>
@@ -146,7 +146,7 @@
 	      <%= raw phenotypes.select{|e| @h_phenotypes[[dataset_id.to_i, e]]}.map{|e| display_phenotype(@h_phenotypes[[dataset_id.to_i, e]])}.join(" ") %></td>
 	    <td>
 	      <%= dgrp_lines.size %> DGRP lines<br/>
-	      <%= raw dgrp_lines.sort.map{|e| display_dgrp_line @h_dgrp_lines[e], @h_dgrp_statuses}.join(" ") %></td>
+	      <%= render :partial => 'studies/dataset_dgrp_lines', :locals => {:dgrp_lines => dgrp_lines, :fold_id => "dataset_lines_raw_#{dataset_id}"} %></td>
             <td>
 	      <%= link_to "Download", get_file_study_path(study, :name => "raw_#{dataset_id}.tsv"), {:class => 'btn btn-secondary btn-sm mb-2'} %>
 	      <button id='upd_dataset_btn-raw_<%= dataset_id %>' type='button' class='btn btn-success btn-sm upd_dataset_btn mb-2'>

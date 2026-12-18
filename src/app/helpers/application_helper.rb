@@ -292,20 +292,14 @@ module ApplicationHelper
     return html
   end
 
+  # Badge of a line in the Datasets tables (study page, edit form): status colour, linked to the line page like the
+  # badges of the study's "DGRP lines" card. The line page has the Bloomington stock link.
   def display_dgrp_line dgrp_line, h_dgrp_statuses
     html = ""
     if dgrp_line
       status = shown_dgrp_status(dgrp_line, h_dgrp_statuses)
       if status
-        html =  "<div class='badge bg-#{status.css_class} #{(status.name == 'available') ? "pointer" : ""}'>"
-        
-        if status.url_mask != ''
-          bloomington_id = ERB::Util.url_encode(bloomington_search_term(dgrp_line))
-          html += "<a href='#{status.url_mask.gsub(/\{id\}/, bloomington_id)}' data-bs-toggle='tooltip' data-bs-placement='bottom' data-bs-html='true' title='#{status.description}' class='#{(status.name == 'available') ? "badge-link" : ""}'>#{dgrp_line.name}</a>"
-        else
-          html += dgrp_line.name
-        end
-        html += "</div>"
+        html = "<a href='#{dgrp_line_path(dgrp_line)}' target='_blank' class='badge bg-#{status.css_class} nodec'>#{ERB::Util.html_escape(dgrp_line.name)}</a>"
       end
     else
 #      html = 'UNKNOWN DGRP_LINE'
