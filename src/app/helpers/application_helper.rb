@@ -263,8 +263,20 @@ module ApplicationHelper
     "https://bdsc.indiana.edu/Home/Search?presearch=#{ERB::Util.url_encode(bloomington_search_term(dgrp_line))}"
   end
 
+  ## Status shown for a line (badges of the study, line and lines pages): "available" when the line has a Bloomington stock
+  ## number, as its own page says (dgrp_lines/_dgrp_line.html.erb), else its stored status. 'rake load_dgrp_statuses' marks
+  ## available only the lines of available_dgrp_lines.txt (DGRP2), never the DGRP3 RP_ lines with a stock number.
+  ## /dgrp_lines.json and the exports keep the stored status.
+  def shown_dgrp_status dgrp_line, h_dgrp_statuses
+    if dgrp_line.bloomington_id.present?
+      available = h_dgrp_statuses.each_value.find{|s| s.name == 'available'}
+      return available if available
+    end
+    h_dgrp_statuses[dgrp_line.dgrp_status_id]
+  end
+
   def display_dgrp_status dgrp_line, h_dgrp_statuses
-    status = h_dgrp_statuses[dgrp_line.dgrp_status_id]
+    status = shown_dgrp_status(dgrp_line, h_dgrp_statuses)
     html = ""
     if status
       html =  "<div class='badge bg-#{status.css_class} #{(status.name == 'available') ? "pointer" : ""}'>"
@@ -283,7 +295,7 @@ module ApplicationHelper
   def display_dgrp_line dgrp_line, h_dgrp_statuses
     html = ""
     if dgrp_line
-      status = h_dgrp_statuses[dgrp_line.dgrp_status_id]
+      status = shown_dgrp_status(dgrp_line, h_dgrp_statuses)
       if status
         html =  "<div class='badge bg-#{status.css_class} #{(status.name == 'available') ? "pointer" : ""}'>"
         
