@@ -1,14 +1,10 @@
 module Basic
 
-  ## Privacy: a user upload (tmp/<md5>.tmp) and its results (tmp/<md5>/) are deleted after this many days without
-  ## access by lib/tasks/purge_user_uploads.rake (stated on the privacy page)
-  USER_UPLOAD_RETENTION_DAYS = 183
-  ## touched in tmp/<md5>/ whenever the results are viewed or downloaded (see record_user_access); views write no
-  ## other file, so without it the purge would only see the upload and recomputation times
+  ## Privacy: user uploads (tmp/<md5>.tmp) and their results (tmp/<md5>/) are not kept. A cron job on the server
+  ## (not in this repository) deletes, every 6 hours, each file and folder of tmp/ not modified for 24 hours, so an
+  ## upload is gone 24 to 30 hours after it was written (stated on the privacy page; see user_upload_available?)
+  ## touched in tmp/<md5>/ whenever the results are viewed or downloaded (see record_user_access)
   ACCESS_STAMP_FILE = 'last_access'
-  ## written in tmp/ by the first run of purge_user_uploads: uploads made before the privacy page was deployed have no
-  ## access record, so their retention counts from that date (no upload is deleted before it is 183 days old)
-  RETENTION_START_FILE = '.retention_start'
 
   ## DGRP3: files of tmp/<md5>/ that belong to the correlation analysis (kept when a user GWAS is recomputed)
   CORRELATION_FILES = /\A(output\.json|output\.err|output\..+\.tsv|dataset_sum\.json|h_correlation_res\.json|release\.txt|last_access)\z/
@@ -25,14 +21,22 @@ module Basic
 
   class << self
 
-    ## Privacy: records that the results of a user upload (tmp/<md5>/) were viewed or downloaded, by touching
-    ## tmp/<md5>/last_access (the purge deletes uploads not accessed for USER_UPLOAD_RETENTION_DAYS). The <md5>.tmp
-    ## input is not touched: the run_gwas worker orders its queue by its ctime.
+    ## records that the results of a user upload (tmp/<md5>/) were viewed or downloaded, by touching
+    ## tmp/<md5>/last_access. It does not delay their deletion (see ACCESS_STAMP_FILE). The <md5>.tmp input is not
+    ## touched: the run_gwas worker orders its queue by its ctime.
     def record_user_access(output_dir)
       output_dir = Pathname.new(output_dir)
       FileUtils.touch(output_dir + ACCESS_STAMP_FILE) if output_dir.directory?
-    rescue SystemCallError ## e.g. removed by a concurrent purge: the page must still render
+    rescue SystemCallError ## e.g. removed by the server's cron meanwhile: the page must still render
       nil
+    end
+
+    ## Privacy: false once the server's cron has deleted the upload. Its input tmp/<md5>.tmp is the oldest of its
+    ## files, so the cron removes it first; the results folder can outlive it by up to a day, partly emptied (deleting
+    ## a file updates the folder's time), and must then count as deleted too.
+    def user_upload_available?(output_dir)
+      output_dir = Pathname.new(output_dir)
+      output_dir.directory? and (output_dir.dirname + "#{output_dir.basename}.tmp").file?
     end
 
     ## DGRP3: user GWAS results computed before the switch used the DGRP2 genotypes on dm3: their variant IDs are not
