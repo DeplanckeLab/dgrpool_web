@@ -23,6 +23,11 @@
       <b><%= used_lines[:total] %></b> phenotyped and genotyped lines were used<% if used_lines[:rp] > 0 %>, of which <b><%= used_lines[:rp] %></b> DGRP3 (RP_xxxx) lines<% end %>.
       <% end %>
     </div>
+    <% if used_lines and used_lines[:total] < ApplicationHelper::GWAS_MIN_RELIABLE_LINES %>
+    <div class='alert alert-warning mt-3'>
+      <i class='fa fa-triangle-exclamation'></i> <b>Fewer than <%= ApplicationHelper::GWAS_MIN_RELIABLE_LINES %> lines (<%= used_lines[:total] %>): associations are unreliable.</b>
+    </div>
+    <% end %>
     <% if File.exist?(output_dir + h_files[:dgrp2]) or File.exist?(output_dir + h_files[:plink2]) %>
     <div class='alert alert-info mt-3'>
       If you want to make an independent analysis with <a href='https://www.cog-genomics.org/plink/2.0/'>PLINK2</a> or <a href='http://dgrp2.gnets.ncsu.edu/'>DGRP2</a>, you can find here prepared input files for this phenotype:

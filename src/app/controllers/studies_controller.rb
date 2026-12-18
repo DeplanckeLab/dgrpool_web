@@ -409,6 +409,10 @@ class StudiesController < ApplicationController
     
     #    if readable?(@study)
     if filepath and File.exist? filepath
+      ## privacy: downloading a file of a user upload (tmp/<md5>/... or tmp/<md5>.tmp) counts as an access
+      if namespace == 'tmp' and (md5 = name.split(/[\/\\]/).first.sub(/\.tmp\z/, '')) and valid_md5?(md5)
+        Basic.record_user_access(@file_dir + md5)
+      end
       #          fname = (params[:type] == 'archive') ? (params[:key] + ".tgz") : [@project.key, step_name,  run_id, filename].compact.join("_")           
       fname = filepath.basename.to_s
       ## only allow safe content types, so a stored file can never be served as HTML/JS

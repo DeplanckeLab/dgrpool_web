@@ -1,5 +1,8 @@
 module ApplicationHelper
 
+  ## a GWAS on fewer lines than this gets a warning (precomputed and user GWAS, phenotypes/_gwas_analysis)
+  GWAS_MIN_RELIABLE_LINES = 20
+
   def shapiro_results(shapiro)
 
     html = []

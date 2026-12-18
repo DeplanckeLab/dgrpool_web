@@ -1,5 +1,5 @@
 class ApplicationController < ActionController::Base
-  helper_method :admin?,  :curator?, :accessible?, :plain_text_file?
+  helper_method :admin?,  :curator?, :accessible?, :plain_text_file?, :analytics_off?
   before_action :init_var, :init_session
        
 
@@ -53,6 +53,19 @@ class ApplicationController < ActionController::Base
       tmp_key = Array.new(n){[*'0'..'9', *'a'..'z'].sample}.join
     end
     return tmp_key
+  end
+
+  ## Google Analytics is on by default. A visitor turns it off on the privacy page (HomeController#set_analytics): for
+  ## this browser (cookie dgrpool_analytics=off) and, when logged in, for the account (users.analytics_opt_out), which
+  ## then applies wherever the user logs in. Either one turns it off.
+  ANALYTICS_COOKIE = 'dgrpool_analytics'
+
+  def analytics_off_in_browser?
+    cookies[ANALYTICS_COOKIE] == 'off'
+  end
+
+  def analytics_off?
+    analytics_off_in_browser? or (current_user and current_user.analytics_opt_out)
   end
 
   def init_var
