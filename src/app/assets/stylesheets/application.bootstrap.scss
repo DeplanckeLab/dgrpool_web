@@ -29,6 +29,11 @@ body {margin:0; padding:70px 12px 12px}
 .hidden {display:none}
 //.datatable_base {table-layout:fixed;width:100%}
 .bg-lightgreen {background-color:$lightgreen}
+/* Dark text on the light badge backgrounds (line status "available" and "genotyped"):
+   white text gave a contrast of 1.4:1 on light green and 1.6:1 on amber; #212529 gives about 11:1 and 9:1.
+   The "Available" status badge holds its label in an inner a.badge-link, which .badge-link above makes white. */
+.badge.bg-lightgreen, .badge.bg-warning,
+.badge.bg-lightgreen .badge-link, .badge.bg-warning .badge-link {color:#212529}
 
 .topaligned tr td {vertical-align:top}
 
