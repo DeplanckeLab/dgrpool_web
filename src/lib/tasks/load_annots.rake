@@ -30,33 +30,9 @@ task load_annots: :environment do
       gz.each_line do |l|
         t = l.split("\t")
         if snp_id = h_ids[t[0]]
-          h = {:transcript_annot=> {}, :binding_site_annot => {}}
-          t[2].split(",").each do |e|
-            if m = e.match(/^(\w+)\[(.+)\]$/)
-              if m[1] == 'TranscriptAnnot'
-                l = m[2].split(";")
-                l.each do |e2|
-                  if m2 = e2.match(/^(\w+)\((.+)\)$/)
-                    l2 = m2[2].split("|")
-                    h[:transcript_annot][m2[1]] ||= {}
-                    h[:transcript_annot][m2[1]][l2[5]] ||= []
-                    h[:transcript_annot][m2[1]][l2[5]].push l2[8] if !h[:transcript_annot][m2[1]][l2[5]].include? l2[8]
-                  end
-                end
-              end
-            end
-          end
-          if t[3] != '-'
-            t[3].split(";").each do |e|
-              if m = e.match(/^\((.+)\)$/)
-                t2 = m[1].split("|")
-                h[:binding_site_annot][t2[0]]||={}
-                h[:binding_site_annot][t2[0]][t2[1]]||=[]
-                h[:binding_site_annot][t2[0]][t2[1]].push t2[2] if !h[:binding_site_annot][t2[0]][t2[1]].include? t2[2]
-              end
-            end
-          end
-          batch[snp_id] = h.to_json ## a variant listed twice: the last line wins, as before
+          ## the parsing itself is Basic.parse_snp_annots, which the GWAS page index (GwasIndex) also uses on the
+          ## same two columns of the GWAS result files, so the index and the loaded annotations cannot drift apart
+          batch[snp_id] = Basic.parse_snp_annots(t[2], t[3]).to_json ## a variant listed twice: the last line wins, as before
           flush.call if batch.size >= 5000
         end
         nb_lines += 1

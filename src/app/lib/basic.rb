@@ -222,6 +222,60 @@ module Basic
       return h
     end
 
+    ## Annotation of one variant, as stored in snps.annots_json: parses the gene/transcript annotation and the
+    ## regulatory annotation of a variant. These are columns 3 and 4 of dgrp3.annot.txt.gz (rake load_annots) and
+    ## columns 9 and 10 of a GWAS <job>.top_0.001.annot.tsv.gz, with the same content. Extracted from load_annots so
+    ## that the GWAS page index (GwasIndex), built from the result files, and the loaded annotations stay identical.
+    def parse_snp_annots gene_annotation, regulatory_annotation
+      h = {:transcript_annot => {}, :binding_site_annot => {}}
+      gene_annotation.to_s.split(",").each do |e|
+        if m = e.match(/^(\w+)\[(.+)\]$/)
+          if m[1] == 'TranscriptAnnot'
+            m[2].split(";").each do |e2|
+              if m2 = e2.match(/^(\w+)\((.+)\)$/)
+                l2 = m2[2].split("|")
+                h[:transcript_annot][m2[1]] ||= {}
+                h[:transcript_annot][m2[1]][l2[5]] ||= []
+                h[:transcript_annot][m2[1]][l2[5]].push l2[8] if !h[:transcript_annot][m2[1]][l2[5]].include? l2[8]
+              end
+            end
+          end
+        end
+      end
+      if regulatory_annotation.to_s.chomp != '-'
+        regulatory_annotation.to_s.split(";").each do |e|
+          if m = e.match(/^\((.+)\)$/)
+            t2 = m[1].split("|")
+            h[:binding_site_annot][t2[0]] ||= {}
+            h[:binding_site_annot][t2[0]][t2[1]] ||= []
+            h[:binding_site_annot][t2[0]][t2[1]].push t2[2] if !h[:binding_site_annot][t2[0]][t2[1]].include? t2[2]
+          end
+        end
+      end
+      return h
+    end
+
+    ## var_type of each gene of one variant, with the rule of rake load_snp_genes (one snp_genes row per (snp, gene),
+    ## with the first transcript-annotation key that names the gene and is a known var_type). Returns {gene => key}.
+    ## var_type_names is the set of names of the var_types table; genes with no known var_type have no snp_genes row,
+    ## so they are left out, as are the annotations with no gene (INTERGENIC).
+    def snp_gene_var_types transcript_annot, var_type_names
+      res = {}
+      transcript_annot.each do |k, genes|
+        next if !var_type_names.include? k
+        genes.each_key do |gene_name|
+          next if gene_name == ''
+          res[gene_name] ||= k
+        end
+      end
+      return res
+    end
+
+    ## names of the binding sites of one variant, as the GWAS page lists and filters them
+    def binding_site_names binding_site_annot
+      ["TF_binding_site", "regulatory_region"].map{|k| (binding_site_annot[k]) ? binding_site_annot[k].keys : []}.flatten.uniq
+    end
+
     def create_key model, n
       tmp_key = Array.new(n){[*'0'..'9', *'a'..'z'].sample}.join
       if model

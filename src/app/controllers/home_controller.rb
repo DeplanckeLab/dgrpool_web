@@ -125,8 +125,7 @@ class HomeController < ApplicationController
 
    
     
-#    session[:filter_gene_id] = (session[:filter_gene_name]) ? Gene.where(:name => session[:filter_gene_name]) :  ''
-    filter_gene_id = (g = Gene.where(:name => session[:filter_gene_name]).first) ? g.id : ''
+    filters = gwas_filters
     phenoname = params[:phenotype_name]#.gsub(/[^a-zA-Z0-9]+/, '_')
    # s = params[:sex]
     @md5 = params[:md5]
@@ -154,7 +153,8 @@ class HomeController < ApplicationController
       'MODIFIER' => 'info'
     }
     @h_var_types = {}
-    VarType.all.map{|vt| @h_var_types[vt.id] = vt; @h_var_types[vt.name] = vt}
+    h_var_type_impacts = {}
+    VarType.all.each{|vt| @h_var_types[vt.id] = vt; @h_var_types[vt.name] = vt; h_var_type_impacts[vt.name] = vt.impact}
     
     @study = Study.find(20) ## random_study to use get_file method from Study object
 
@@ -191,15 +191,12 @@ class HomeController < ApplicationController
     @shapiro = {}
     @annot = {}
     @h_snps = {}
-    @h_all_snps = {}
     @h_gwas_results={}
-    @all_snps = []
-    @h_snps = {}
     @h_nber_res = {}
- #   @h_md5s={}
     @genes = []
     @binding_sites = []
     @filter_nber = {}
+    gene_names = []
     @list_sex.each do |s|
       prefix = "#{@md5}/#{phenoname}_#{s}"
       @h_files[s] = {
@@ -214,78 +211,19 @@ class HomeController < ApplicationController
         :flybase_pheno_enrich => (File.exist?(@gwas_dir + "#{prefix}.glm.linear.top_0.001.gene_enrichment.phenotypes.tsv")) ? "#{prefix}.glm.linear.top_0.001.gene_enrichment.phenotypes.tsv" : "#{prefix}.glm.logistic.hybrid.top_0.001.gene_enrichment.phenotypes.tsv",
         :done => "#{@md5}/done"
       }
-#      @h_md5s[s] = @md5
-      #  @h_snps = {}                                                                                                                                                                                                               
-      #      @gwas_results = GwasResult.where().all                                                                                                                                                                                     
+      ## rows, counts and filter menus of this result file, from its index (GwasIndex): see
+      ## PhenotypesController#gwas_analysis, which shows the same page for a precomputed GWAS
       @h_gwas_results[s] = []
       @h_nber_res[s] = -1
-     # @genes = []
-      #  @binding_sites = []
-      @times = []
-      @times.push [Time.now, 0]
+      @filter_nber[s] = 0
       if File.exist? @tmp_dir + @h_files[s][:annot]
-        @h_nber_res[s] = count_gz_data_lines(@tmp_dir + @h_files[s][:annot])
-        Zlib::GzipReader.open(@tmp_dir + @h_files[s][:annot]) {|gz|
-          i=0
-          gz.each_line do |l|
-            if i > 0
-              t = l.split("\t")
-#              if (session[:filter_gene_name] == '' or t[8].match(session[:filter_gene_name]))
-                @h_gwas_results[s].push t 
-#              end
-            end
-            i+=1
-#            break if i> 1000
-          end
-        }
+        res = gwas_top_results(@tmp_dir + @h_files[s][:annot], filters, h_var_type_impacts)
+        @h_nber_res[s] = res[:n_rows]
+        @h_gwas_results[s] = res[:rows]
+        @filter_nber[s] = res[:kept]
+        gene_names |= res[:genes]
+        @binding_sites |= res[:binding_sites]
       end
-      @times.push([tmp = Time.now, tmp-@times.last[0]])
-
-#      logger.debug("gwas_res:" + @h_gwas_results[s].first.to_json)
-      all_snps = Snp.where(:identifier => @h_gwas_results[s].map{|e| e[2]}).all
-      all_snps.map{|s| @h_all_snps[s.identifier] = s}
-            @times.push([tmp = Time.now, tmp-@times.last[0]])
-
-#      logger.debug("all_snps" + all_snps.size.to_s)
-      h_snp_genes = {}
-      snp_genes =  SnpGene.where(:snp_id => all_snps.map{|e| e.id}).all
-      snp_genes.map{|sg| h_snp_genes[sg.snp_id] ||= [];  h_snp_genes[sg.snp_id].push sg}
-      @genes |= Gene.where(:id => snp_genes.map{|e| e.gene_id}).all
-            @times.push([tmp = Time.now, tmp-@times.last[0]])
-
-      #h_genes={}
-      #@genes[s].map{|g| h_genes[g.id] = g}
- #     logger.debug(@genes[s].first.to_json)
-      tmp_str = "{" + all_snps.map{|snp|
-        '"' + ((snp.identifier) ? snp.identifier : 'NA') + '":' + ((snp.annots_json) ? snp.annots_json : "null")
-      }.join(",") + "}"
-      h_tmp_snps = Basic.safe_parse_json(tmp_str, {})
-      @h_snps.merge!(h_tmp_snps)
-
-      # {"transcript_annot":{"INTERGENIC":{"":[""]}},"binding_site_annot":{"TF_binding_site":{"BDTNP1_TFBS_dl":["FBsf0000295671"],"BDTNP1_TFBS_hb":["FBsf0000290429"],"BDTNP1_TFBS_Med":["FBsf0000276997"],"BDTNP1_TFBS_twi":["FBsf0000200439"],"mE1_TFBS_cad":["FBsf0000240997"],"mE1_TFBS_HSA":["FBsf0000343845"]}}}
-      @binding_sites |= ["TF_binding_site", "regulatory_region"].map{|k| h_tmp_snps.values.map{|v| (v and v['binding_site_annot'] and v['binding_site_annot'][k]) ? v['binding_site_annot'][k].keys : []}}.flatten.uniq
-
-      ### filter results
-      @times.push([tmp = Time.now, tmp-@times.last[0]])
-
-     @h_gwas_results[s].select!{|e|
-       snp_genes = (snp = @h_all_snps[e[2]]) ? h_snp_genes[snp.id] : nil # DGRP3: a variant missing from snps must not break the page
-       
-        (session[:filter_gene_name] == '' or (snp_genes and snp_genes.map{|e| e.gene_id}.include? filter_gene_id)) and
-          (session[:filter_binding_site] == '' or (@h_snps[e[2]] and @h_snps[e[2]]['binding_site_annot'] and ["TF_binding_site", "regulatory_region"].map{|k| (@h_snps[e[2]]['binding_site_annot'][k]) ? @h_snps[e[2]]['binding_site_annot'][k].keys : []}.flatten.uniq.include? session[:filter_binding_site])) and
-          (session[:filter_involved_binding_site] == '0' or (@h_snps[e[2]] and @h_snps[e[2]]['binding_site_annot'] and ["TF_binding_site", "regulatory_region"].map{|k| (@h_snps[e[2]]['binding_site_annot'][k]) ? @h_snps[e[2]]['binding_site_annot'][k].keys : []}.flatten.uniq.size > 0)) and
-          (session[:filter_by_pos] == '' or (e2 = session[:filter_by_pos].split(":") and e3 = e2[1].split("-") and e2[0] == e[0] and e[1].to_i >= e3[0].to_i and e[1].to_i <= e3[1].to_i)) and
-          (session[:filter_variant_impact] == '' or (snp_genes and snp_genes.map{|e2| @h_var_types[e2.var_type_id] and @h_var_types[e2.var_type_id].impact}.include? session[:filter_variant_impact]))
-      }
-      @times.push([tmp = Time.now, tmp-@times.last[0]])
-
-      @filter_nber[s] = @h_gwas_results[s].size
-
- @times.push([tmp = Time.now, tmp-@times.last[0]])
-      
-      @h_gwas_results[s] = @h_gwas_results[s].first(1000)
-        
- @times.push([tmp = Time.now, tmp-@times.last[0]])
 
  @kruskal[s] = []
  @shapiro[s]=[]
@@ -339,14 +277,10 @@ class HomeController < ApplicationController
     end
     @annot = []
 
-     @times.push([tmp = Time.now, tmp-@times.last[0]])
 
-     @h_genes = {}
-     @genes.map{|g| @h_genes[g.id] = g}
-
-    # @h_snps is embedded in the page as JS: keep only the SNPs of the displayed rows (see PhenotypesController#gwas_analysis)
-    displayed_snp_ids = @h_gwas_results.values.flatten(1).map { |t| t[2] }.to_set
-    @h_snps.select! { |snp_id, _| displayed_snp_ids.include?(snp_id) }
+    ## genes of the gene filter and annotations of the displayed variants (see PhenotypesController#gwas_analysis)
+    @genes = gwas_filter_genes(gene_names)
+    @h_snps = gwas_displayed_annots(@h_gwas_results)
 
     render :partial => 'phenotypes/all_gwas_analysis', :locals => {:phenotype => nil, :h_output => @h_output, :h_files => @h_files, :anova => @anova, :h_gwas_results => @h_gwas_results, :output_dir => @tmp_dir, :download_namespace => 'tmp', :md5 => @md5}
     
