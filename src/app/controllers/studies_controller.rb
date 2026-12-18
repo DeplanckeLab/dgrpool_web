@@ -356,12 +356,20 @@ class StudiesController < ApplicationController
         cmd = "rails compute_phenotype_stats & rails compute_stats"
         `#{cmd}`
 
-        #update export                                                                                                                                                                    
+        #update export
         cmd = "rails export"
         `#{cmd}`
-        
+
+        ## Solr: the documents of this dataset's phenotypes hold their lines; new phenotypes were indexed above, before
+        ## they had any. Last, so that a Solr failure leaves the upload complete (sunspot:reindex repairs the index).
+        begin
+          PhenotypeLinks.reindex(h_phenotypes.values.map(&:id))
+        rescue StandardError => e
+          logger.error("parse_dataset: study #{@study.id}: Solr reindex of #{h_phenotypes.size} phenotypes failed: #{e.class}: #{e.message}")
+        end
+
       end
-      
+
       render :partial => 'preparse_dataset'
     else
       render :plain => "Not allowed"

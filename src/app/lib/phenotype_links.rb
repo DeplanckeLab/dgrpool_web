@@ -84,6 +84,16 @@ module PhenotypeLinks
       end
     end
 
+    ## Solr: the phenotype documents store the lines of each phenotype (dgrp_line_ids, has_dgrp_line_studies, used by
+    ## the correlation tool's phenotype suggestions) and its study's status and authors. Saving a phenotype reindexes
+    ## it, but changing its links does not: callers reindex the phenotypes whose links they changed. No commit here: a
+    ## web request commits at its end (sunspot_rails), a rake task calls Sunspot.commit.
+    def reindex(phenotype_ids)
+      ids = phenotype_ids.map(&:to_i).uniq
+      ids.each_slice(500){|sl| Sunspot.index(Phenotype.where(:id => sl).includes(:study, :dgrp_line_studies).to_a)}
+      ids.size
+    end
+
     ## studies#parse_dataset (integrate): makes the links of one dataset's phenotypes match its data, for every line
     ## of the study (the first DgrpLineStudy of each line). Adds the missing links, removes those to lines without a
     ## value. Links to other phenotypes, and links of these phenotypes to other studies' rows, are not touched.
