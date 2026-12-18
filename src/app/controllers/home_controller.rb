@@ -2,7 +2,7 @@ class HomeController < ApplicationController
   before_action :authorize_admin, only: %i[upd_export]
 
   def get_history
-    clean_history() ## uploads deleted by the purge (see Basic::USER_UPLOAD_RETENTION_DAYS) leave the list
+    clean_history() ## uploads deleted by the server's cron (see Basic.user_upload_available?) leave the list
     render :partial => 'get_history'
   end
 
@@ -136,8 +136,8 @@ class HomeController < ApplicationController
       render :plain => "Invalid parameters", :status => :bad_request and return
     end
 
-    ## deleted after USER_UPLOAD_RETENTION_DAYS without access (lib/tasks/purge_user_uploads.rake)
-    if !(Pathname.new(APP_CONFIG[:data_dir]) + 'tmp' + @md5).directory?
+    ## deleted about a day after upload by the server's cron (see Basic.user_upload_available?)
+    if !Basic.user_upload_available?(Pathname.new(APP_CONFIG[:data_dir]) + 'tmp' + @md5)
       render :html => results_deleted_html and return
     end
 
@@ -353,14 +353,14 @@ class HomeController < ApplicationController
   end
   
   def check_pheno
-    clean_history() ## the History count must not include uploads deleted by the purge
+    clean_history() ## the History count must not include uploads deleted by the server's cron
   end
 
   def clean_history
 
     to_keep = []
     session[:history].each_with_index do |h, i|
-      to_keep.push i if File.exist?(Pathname.new(APP_CONFIG[:data_dir]) + "tmp" + h[:md5])
+      to_keep.push i if Basic.user_upload_available?(Pathname.new(APP_CONFIG[:data_dir]) + "tmp" + h[:md5])
     end
     session[:history] =  session[:history].values_at(*to_keep)
   end
@@ -378,8 +378,8 @@ class HomeController < ApplicationController
     end
 
     if params[:md5]
-      ## deleted after USER_UPLOAD_RETENTION_DAYS without access (lib/tasks/purge_user_uploads.rake)
-      if !(tmp_dir + params[:md5]).directory?
+      ## deleted about a day after upload by the server's cron (see Basic.user_upload_available?)
+      if !Basic.user_upload_available?(tmp_dir + params[:md5])
         render :html => results_deleted_html and return
       end
       ## results of an older release are recomputed with the current one
@@ -831,10 +831,10 @@ class HomeController < ApplicationController
 
   private
 
-  ## shown instead of the results of an upload that the purge deleted
+  ## shown instead of the results of an upload that the server's cron deleted
   def results_deleted_html
     ("<div class='alert alert-warning mt-3'>These results are no longer available: uploads and their results are " +
-     "deleted after 6 months without access (see #{helpers.link_to('Privacy', privacy_path)}). " +
+     "deleted about one day after the upload (see #{helpers.link_to('Privacy', privacy_path)}). " +
      "Please upload your file again.</div>").html_safe
   end
 
