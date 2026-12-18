@@ -5,7 +5,8 @@ task load_bloomington: :environment do
   puts 'Executing...'
 
   ## Input: BDSC's full stock list (all stocks, updated daily by BDSC, ~16 MB), downloaded just before:
-  ##   curl -o <data_dir>/bloomington.csv https://bdsc.indiana.edu/pdf/bloomington.csv
+  ##   curl -f -A Mozilla/5.0 -o <data_dir>/bloomington.csv https://bdsc.indiana.edu/pdf/bloomington.csv
+  ## (-A: BDSC answers curl's default user agent with a 403 HTML page; -f: then fail instead of saving that page.)
   ## (This replaces dgrp_stock2.txt, a hand copy of https://bdsc.indiana.edu/stocks/wt/dgrp.html, which fills its table
   ## from the same BDSC database: genotype 'DGRP-N' or 'RP-N'.)
   ## A row whose genotype is a line name (DGRP-208, RP-0001) gives that line's stock number. Then:
@@ -16,7 +17,9 @@ task load_bloomington: :environment do
   ## DRY_RUN=1: report only. More than 100 numbers to clear (a truncated or wrong file?) aborts unless FORCE=1.
 
   file = Pathname.new(APP_CONFIG[:data_dir]) + 'bloomington.csv'
-  abort "#{file} not found: curl -o #{file} https://bdsc.indiana.edu/pdf/bloomington.csv" if !File.exist?(file)
+  download = "curl -f -A Mozilla/5.0 -o #{file} https://bdsc.indiana.edu/pdf/bloomington.csv"
+  abort "#{file} not found: #{download}" if !File.exist?(file)
+  abort "#{file} is an HTML page (BDSC's 403 error?), not the CSV: #{download}" if File.read(file, 512) =~ /<(!DOCTYPE|html)/i
   dry_run = ENV['DRY_RUN'].present?
 
   stocks = {} ## line name -> stock number
