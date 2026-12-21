@@ -1,7 +1,7 @@
 <%# @h_snps.keys.to_json %>
 <%# @genes.to_json %>
 <%# session.to_json %>
-<div id='filter_container' class='card mt-3 mb-3 hidden'>
+<div id='filter_container' class='card mt-3 mb-3 <%= (@filter_pos_error) ? '' : 'hidden' %>'>
   <div class='card-body'>
     <div class='row'>
       <b>Filters</b>
@@ -14,6 +14,9 @@
 		By genomic position
               </td><td>
 		<%= text_field_tag 'filter_by_pos', (session[:filter_by_pos] || ''), {:style => 'width:400px', :placeholder => '3L:4000-80000', :class => 'form-control filter_text'} %>
+		<% if @filter_pos_error %>
+		<div id='filter_by_pos_error' class='text-danger small mt-1'>Position not understood: write it as 3L:4000-80000. No variant is shown while it cannot be read.</div>
+		<% end %>
             </td></tr>
             <tr><td>
 		Variant impact

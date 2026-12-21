@@ -103,6 +103,8 @@ class ApplicationController < ActionController::Base
   ## its id, so a name the genes table does not know kept no row: :gene_unknown says so.
   def gwas_filters
     name = session[:filter_gene_name].to_s
+    ## a position that cannot be read keeps no row, and the filter panel says so (phenotypes/_filter_gwas)
+    @filter_pos_error = (Basic.parse_position(session[:filter_by_pos]) == false)
     {
       :gene_name => name,
       :gene_unknown => (name != '' and !Gene.where(:name => name).exists?),
