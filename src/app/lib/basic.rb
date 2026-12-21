@@ -222,6 +222,15 @@ module Basic
       return h
     end
 
+    ## Position filter of the GWAS pages ("By genomic position"): "3L:4000-80000", spaces allowed around the colon
+    ## and the dash, gives ["3L", 4000, 80000]. An empty box gives nil (no filter); any other value that cannot be
+    ## read gives false, and the page then keeps no row and says so (see phenotypes/_filter_gwas).
+    def parse_position value
+      return nil if value.to_s == ''
+      m = value.to_s.strip.match(/\A([^:\s]+)\s*:\s*(\d+)\s*-\s*(\d+)\z/)
+      (m) ? [m[1], m[2].to_i, m[3].to_i] : false
+    end
+
     ## Annotation of one variant, as stored in snps.annots_json: parses the gene/transcript annotation and the
     ## regulatory annotation of a variant. These are columns 3 and 4 of dgrp3.annot.txt.gz (rake load_annots) and
     ## columns 9 and 10 of a GWAS <job>.top_0.001.annot.tsv.gz, with the same content. Extracted from load_annots so

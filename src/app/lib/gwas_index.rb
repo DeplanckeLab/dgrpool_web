@@ -204,7 +204,7 @@ class GwasIndex
   ##   :impact                 HIGH / MODERATE / LOW / MODIFIER, '' for no filter
   ##   :binding_site           name of a binding site, '' for no filter
   ##   :involved_binding_site  '1' to keep only the variants in a binding site
-  ##   :by_pos                 "3L:4000-80000", '' for no filter
+  ##   :by_pos                 "3L:4000-80000" (Basic.parse_position), '' for no filter
   ## Returns [number of rows kept, numbers of the first 1,000 of them]. With no filter set the body is not read.
   def select(filters)
     return [0, []] if @n_rows.to_i <= 0 ## no row at all, or a file without even a header
@@ -215,14 +215,14 @@ class GwasIndex
     impact_i = (filters[:impact].to_s != '') ? @impacts.index(filters[:impact]) : nil
     impact_mask = (impact_i) ? 1 << impact_i : nil
     involved = (filters[:involved_binding_site].to_s == '1')
-    position = parse_position(filters[:by_pos])
+    position = Basic.parse_position(filters[:by_pos]) ## false when it cannot be read
     chrom_field = (position) ? dictionary_index(@chroms, position[0]) : nil
 
     ## a value this file does not use (or a position that cannot be read) keeps no row
     return [0, []] if (filters[:gene_name].to_s != '' and !gene_field) or
                       (filters[:binding_site].to_s != '' and !bs_field) or
                       (filters[:impact].to_s != '' and !impact_mask) or
-                      (filters[:by_pos].to_s != '' and !chrom_field)
+                      (position == false) or (position and !chrom_field)
 
     kept = 0
     rows = []
@@ -245,13 +245,6 @@ class GwasIndex
   end
 
   private
-
-  ## "3L:4000-80000" -> ["3L", 4000, 80000]; anything else -> nil, and the page then keeps no row
-  def parse_position(value)
-    return nil if value.to_s == ''
-    m = value.to_s.match(/\A([^:]+):(\d+)-(\d+)\z/)
-    (m) ? [m[1], m[2].to_i, m[3].to_i] : nil
-  end
 
   def dictionary_index(names, value)
     return nil if value.to_s == ''
