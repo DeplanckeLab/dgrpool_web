@@ -216,6 +216,15 @@ for(s in results$which_sex) {
 			tab <- table(data.cov[[3]], data.cov[[cn]])
 			if(nrow(tab) %in% 2:3 && ncol(tab) %in% 2:3 && all(rowSums(tab > 0) == 1) && all(colSums(tab > 0) == 1)) cov_self <- c(cov_self, cn)
 		}
+		## 2026-12-21 (Vincent): the exact match above misses a Wolbachia status that differs from the covariate on a few
+		## lines (study 261: 1 line of 1,232). A phenotype with at most 3 values, on at least 20 lines, that follows a
+		## covariate closely (Cramer's V >= 0.8; 1 = the same grouping) is that covariate too. Same rule as the precomputed GWAS.
+		if(length(list_values) <= 3 && nrow(data.cov) >= 20) for(cn in setdiff(colnames(dgrp.cov)[3:ncol(dgrp.cov)], cov_self)){
+			tab <- table(data.cov[[3]], data.cov[[cn]])
+			if(min(dim(tab)) < 2) next
+			chi2 <- unname(suppressWarnings(chisq.test(tab, correct = FALSE)$statistic))
+			if(sqrt(chi2 / (sum(tab) * (min(dim(tab)) - 1))) >= 0.8) cov_self <- c(cov_self, cn)
+		}
 		
 		## Testing variance of covariates
 		# Generate formula
