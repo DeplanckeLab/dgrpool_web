@@ -99,11 +99,47 @@ class ApplicationController < ActionController::Base
 
   VALID_SEX = ['F', 'M', 'NA'].freeze
 
-  ## count data lines (all lines minus header) of a gzipped file without using the shell
-  def count_gz_data_lines(file)
-    n = 0
-    Zlib::GzipReader.open(file) { |gz| gz.each_line { n += 1 } }
-    n - 1
+  ## filters of the GWAS filter panel, as GwasIndex reads them. The gene filter looked a gene up by name and compared
+  ## its id, so a name the genes table does not know kept no row: :gene_unknown says so.
+  def gwas_filters
+    name = session[:filter_gene_name].to_s
+    {
+      :gene_name => name,
+      :gene_unknown => (name != '' and !Gene.where(:name => name).exists?),
+      :impact => session[:filter_variant_impact].to_s,
+      :binding_site => session[:filter_binding_site].to_s,
+      :involved_binding_site => session[:filter_involved_binding_site].to_s,
+      :by_pos => session[:filter_by_pos].to_s
+    }
+  end
+
+  ## what the GWAS tab shows for one result file: the rows it displays (at most 1,000), the number of rows of the file
+  ## and the number of them the filters keep, and the gene and binding-site names of the filter menus. Everything but
+  ## the displayed rows comes from the index of the file (GwasIndex), so neither the whole file nor the annotation of
+  ## all its variants is read at every request.
+  def gwas_top_results(annot_path, filters, h_var_type_impacts)
+    index = GwasIndex.for(annot_path, h_var_type_impacts, logger)
+    kept, row_numbers = (filters[:gene_unknown]) ? [0, []] : index.select(filters)
+    {:n_rows => index.n_rows, :kept => kept, :rows => GwasIndex.read_rows(annot_path, row_numbers),
+     :genes => index.genes, :binding_sites => index.binding_sites}
+  end
+
+  ## genes of the GWAS gene filter: the records of the genes table for the gene names of the result files, one per name
+  def gwas_filter_genes(gene_names)
+    return [] if gene_names.empty?
+    Gene.where(:name => gene_names).to_a.uniq{|g| g.name}
+  end
+
+  ## annotations (snps.annots_json) of the variants the GWAS table displays, for the pop-ups of its rows. A variant
+  ## missing from the snps table, or without annotation, has no entry, as before.
+  def gwas_displayed_annots(h_gwas_results)
+    identifiers = h_gwas_results.values.flatten(1).map{|t| t[2]}.uniq
+    h_snps = {}
+    return h_snps if identifiers.empty?
+    Snp.where(:identifier => identifiers).pluck(:identifier, :annots_json).each do |identifier, annots_json|
+      h_snps[identifier] = (annots_json) ? Basic.safe_parse_json(annots_json, nil) : nil
+    end
+    h_snps
   end
 
   def plain_text_file?(content)
